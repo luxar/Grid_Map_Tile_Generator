@@ -19,9 +19,13 @@ with the tiles the user already owns, so they print only what is missing.
   write absolute asset URLs (`/foo.png`). Import assets or use relative paths.
 - **No client-side router that needs server rewrites.** GitHub Pages cannot rewrite unknown paths to
   `index.html`. If routing is ever needed, use hash routing.
-- **Persistence is browser-only**: `localStorage` (inventory under the key `tilemap_inventory`) and
-  JSON export and import of grids and inventory. Keep exported JSON backward compatible. Users keep
-  old files, so new fields must be optional and missing fields must get defaults on import.
+- **Persistence is browser-only**: `localStorage` (`tilemap_map` autosaves the open map,
+  `tilemap_inventory` the collection), JSON export and import of grids and inventory, and share links
+  (`#map=...`). Keep all of these backward compatible: users keep old files and links. New fields must be
+  optional, missing fields must get defaults, and the share format is versioned (`v`). Add a new
+  version instead of changing v1.
+- Heavy, rarely used code (PDF and PNG export, `jspdf`, `react-dom/server`) is loaded with dynamic
+  `import()` so it stays out of the initial bundle. Keep it that way.
 
 ## Stack
 
@@ -57,6 +61,10 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
 | `components/ResizeModal.tsx`, `HelpModal.tsx` | Modals |
+| `utils/billOfMaterials.ts` | Pieces needed per tile, composite and ignored tiles, missing counts |
+| `utils/exportMap.tsx` | PNG and printable PDF export (map drawn on a canvas; PDF with jsPDF). Loaded on demand |
+| `utils/shareLink.ts` | Encode and decode a map in a `#map=` share link |
+| `utils/download.ts` | `downloadBlob`, `safeFileName` |
 | `.github/workflows/deploy.yml` | Builds and deploys to GitHub Pages on every push to `main` |
 
 ## Adding a new tile (most common task)
@@ -72,6 +80,25 @@ Everything sits at the repo root. There is no `src/` folder.
    renamed id breaks users' files. To retire a tile, keep its id and handle it gracefully.
 5. Tile labels should follow the names used in the Fabricator's Lair sets, so users can match them to
    their STL files.
+
+## Composite and virtual tiles (bill of materials rules)
+
+Some palette tiles are not a single printed piece. The report must count the physical pieces.
+
+- **`high_mud` = 1 × `mud` + 1 × `tile_riser`.** It is a Mud tile on top of a Tile Riser.
+  In the bill of materials it adds to `mud` and `tile_riser` and is not listed itself. It counts as
+  2 in "Total Tiles Required". It is hidden from "My Collection" because nobody prints a "High Mud".
+  Owned `mud` and `tile_riser` stock covers it.
+- **Ignored tiles** (`IGNORED_TILES`) are never counted or shown in the collection: `none` (empty
+  cell), plus `channel_long_l_aux_1` and `channel_long_l_aux_2`. The aux tiles are filler cells for
+  the multi-cell `channel_long_l` piece, which is counted once.
+- Both rules live in **`utils/billOfMaterials.ts`** (`IGNORED_TILES`, `COMPOSITE_TILES`,
+  `countRequiredTiles`). The report panel and the PDF export both use it. To add a composite tile,
+  add one entry to `COMPOSITE_TILES`; do not special-case tile ids elsewhere.
+- **Elevation (0–3) is unrelated to risers. This is by design.** `CellData.height` describes which
+  level of a multi-level map a cell belongs to. The editor fades cells that are not on the selected
+  level. It must **not** add `tile_riser` (or anything else) to the bill of materials. The Tile Riser
+  applies only to the mud tiles, through `high_mud`.
 
 ## Conventions
 

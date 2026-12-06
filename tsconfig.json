@@ -20,6 +20,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["*.ts", "*.tsx", "components/**/*.ts", "components/**/*.tsx"],
+  "include": ["*.ts", "*.tsx", "components/**/*.ts", "components/**/*.tsx", "utils/**/*.ts", "utils/**/*.tsx"],
   "exclude": ["vite.config.ts", "node_modules"]
 }

@@ -6,10 +6,9 @@ interface TileIconProps {
   className?: string;
 }
 
-export const TileIcon: React.FC<TileIconProps> = ({ tile, className }) => {
+/** SVG artwork for a tile, drawn on a 100×100 viewBox for rotation 0. Null for plain colour tiles. */
+export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
   const { bgColor, fgColor, iconType } = tile;
-
-  const renderContent = () => {
     switch (iconType) {
       case 'solid':
         return null;
@@ -337,21 +336,44 @@ export const TileIcon: React.FC<TileIconProps> = ({ tile, className }) => {
       default:
         return null;
     }
-  };
+};
 
-  const getStyle = (): React.CSSProperties => {
-    if (iconType === 'mud_hill_i') {
-      return { background: 'linear-gradient(to right, #3f2e27, #7d5b4a)' };
-    }
-    return { backgroundColor: bgColor };
-  };
+// Tiles whose background is a gradient instead of a flat colour
+const GRADIENT_BACKGROUNDS: Record<string, { from: string; to: string }> = {
+  mud_hill_i: { from: '#3f2e27', to: '#7d5b4a' },
+};
+
+/** Self-contained 100×100 SVG of a tile (background + artwork), for drawing on a canvas. */
+export const TileSvg: React.FC<{ tile: TileDefinition }> = ({ tile }) => {
+  const gradient = GRADIENT_BACKGROUNDS[tile.iconType];
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+      {gradient && (
+        <defs>
+          <linearGradient id="tileBg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor={gradient.from} />
+            <stop offset="1" stopColor={gradient.to} />
+          </linearGradient>
+        </defs>
+      )}
+      <rect width="100" height="100" fill={gradient ? 'url(#tileBg)' : tile.bgColor} />
+      {renderTileGraphic(tile)}
+    </svg>
+  );
+};
+
+export const TileIcon: React.FC<TileIconProps> = ({ tile, className }) => {
+  const gradient = GRADIENT_BACKGROUNDS[tile.iconType];
+  const style: React.CSSProperties = gradient
+    ? { background: `linear-gradient(to right, ${gradient.from}, ${gradient.to})` }
+    : { backgroundColor: tile.bgColor };
 
   return (
-    <div 
-      className={`relative w-full h-full overflow-hidden ${className}`} 
-      style={getStyle()}
+    <div
+      className={`relative w-full h-full overflow-hidden ${className}`}
+      style={style}
     >
-      {renderContent()}
+      {renderTileGraphic(tile)}
     </div>
   );
 };

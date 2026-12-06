@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { GridState, TileCategory } from '../types';
 import { TILES } from '../constants';
+import {
+  countMissingTiles,
+  countRequiredTiles,
+  getUsedTiles,
+  isCollectableTile,
+  sumCounts,
+} from '../utils/billOfMaterials';
 
 interface ReportPanelProps {
   grid: GridState;
@@ -10,76 +17,37 @@ interface ReportPanelProps {
   onImportGrid: () => void;
   onExportCollection: () => void;
   onImportCollection: () => void;
+  onExportPng: () => void;
+  onExportPdf: () => void;
+  onShareLink: () => void;
 }
 
-// Tiles to exclude from reports and inventory
-const IGNORED_TILES = new Set([
-    'none', 
-    'channel_long_l_aux_1', 
-    'channel_long_l_aux_2'
-]);
-
-export const ReportPanel: React.FC<ReportPanelProps> = ({ 
-  grid, 
+export const ReportPanel: React.FC<ReportPanelProps> = ({
+  grid,
   inventory,
   onUpdateInventory,
   onExportGrid,
   onImportGrid,
   onExportCollection,
-  onImportCollection
+  onImportCollection,
+  onExportPng,
+  onExportPdf,
+  onShareLink,
 }) => {
   const [activeTab, setActiveTab] = useState<'report' | 'collection'>('report');
 
-  // Calculate counts for Report
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    grid.flat().forEach(cell => {
-      const tileId = cell.tileId;
-      if (IGNORED_TILES.has(tileId)) return; // Skip ignored tiles in counting
-      
-      if (tileId === 'high_mud') {
-        map.set('mud', (map.get('mud') || 0) + 1);
-        map.set('tile_riser', (map.get('tile_riser') || 0) + 1);
-      } else {
-        map.set(tileId, (map.get(tileId) || 0) + 1);
-      }
-    });
-    return map;
-  }, [grid]);
+  // Physical pieces needed (composite tiles such as High Mud are split into their pieces)
+  const counts = useMemo(() => countRequiredTiles(grid), [grid]);
+  const usedTiles = useMemo(() => getUsedTiles(counts), [counts]);
+  const totalTiles = useMemo(() => sumCounts(counts), [counts]);
+  const totalMissingTiles = useMemo(() => countMissingTiles(counts, inventory), [counts, inventory]);
 
-  // Report: Used Tiles sorted
-  const usedTiles = useMemo(() => {
-    return TILES.filter(t => !IGNORED_TILES.has(t.id) && (counts.get(t.id) || 0) > 0).sort((a, b) => {
-        if (a.category !== b.category) return a.category.localeCompare(b.category);
-        return a.label.localeCompare(b.label);
-    });
-  }, [counts]);
-
-  const totalTiles = useMemo(() => {
-    return grid.flat().reduce((acc, cell) => {
-      if (IGNORED_TILES.has(cell.tileId)) return acc;
-      if (cell.tileId === 'high_mud') return acc + 2;
-      return acc + 1;
-    }, 0);
-  }, [grid]);
-
-  const totalMissingTiles = useMemo(() => {
-    let missing = 0;
-    counts.forEach((needed, tileId) => {
-      const owned = inventory[tileId] || 0;
-      if (needed > owned) {
-        missing += (needed - owned);
-      }
-    });
-    return missing;
-  }, [counts, inventory]);
-
-  // Collection: All tiles sorted by category, excluding ignored
+  // Collection: All tiles sorted by category, excluding ignored and composite tiles
   const allTilesGrouped = useMemo(() => {
      const grouped: Record<string, typeof TILES> = {};
      Object.values(TileCategory).forEach(cat => grouped[cat] = []);
      TILES.forEach(tile => {
-         if (IGNORED_TILES.has(tile.id) || tile.id === 'high_mud') return;
+         if (!isCollectableTile(tile.id)) return;
          if(!grouped[tile.category]) grouped[tile.category] = [];
          grouped[tile.category].push(tile);
      });
@@ -89,7 +57,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
   const totalCollectionTiles = useMemo(() => {
     let total = 0;
     TILES.forEach(tile => {
-      if (IGNORED_TILES.has(tile.id) || tile.id === 'high_mud') return;
+      if (!isCollectableTile(tile.id)) return;
       const count = inventory[tile.id] || 0;
       if (typeof count === 'number' && !isNaN(count) && count > 0) {
         total += count;
@@ -305,6 +273,24 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
 
       {/* Footer Actions */}
       <div className="p-6 border-t border-slate-800 bg-slate-900/50">
+        {activeTab === 'report' && (
+            <div className="flex gap-2 mb-3">
+                {[
+                    { label: 'PNG', title: 'Download the map as an image', onClick: onExportPng },
+                    { label: 'PDF', title: 'Download a printable PDF with the map and the bill of materials', onClick: onExportPdf },
+                    { label: 'Share link', title: 'Copy a link that opens this map', onClick: onShareLink },
+                ].map(action => (
+                    <button
+                        key={action.label}
+                        onClick={action.onClick}
+                        title={action.title}
+                        className="flex-1 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors border border-slate-700 text-xs font-medium"
+                    >
+                        {action.label}
+                    </button>
+                ))}
+            </div>
+        )}
         <div className="flex gap-3">
             {activeTab === 'report' ? (
                 <>
