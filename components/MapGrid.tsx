@@ -3,6 +3,7 @@ import { TILE_MAP } from '../constants';
 import { CellData, EditorTool, GridState } from '../types';
 import { CellPos, lineCells } from '../utils/mapTools';
 import { isActivatableTarget, isTypingTarget } from '../utils/keyboard';
+import { distance, midpoint, pinchZoom, Point, shouldStartStroke, TOUCH_DELAY_MS } from '../utils/touchGesture';
 import { TileIcon } from './TileIcon';
 
 interface MapGridProps {
@@ -11,11 +12,11 @@ interface MapGridProps {
   tool: EditorTool;
   /** The tile the paint, fill and rectangle tools place. */
   brush: CellData;
-  /** Mouse pressed on a cell. `altKey` means "pick" whatever the tool. */
+  /** Mouse or finger pressed on a cell. `altKey` means "pick" whatever the tool. */
   onCellDown: (row: number, col: number, altKey: boolean) => void;
-  /** Mouse dragged onto a cell during a paint or erase stroke. */
+  /** Mouse or finger dragged onto a cell during a paint or erase stroke. */
   onCellDrag: (row: number, col: number) => void;
-  /** Mouse released after a paint or erase stroke. */
+  /** Mouse or finger released after a paint or erase stroke. */
   onStrokeEnd: () => void;
   /** A rectangle was dragged with the rectangle tool. */
   onRect: (a: CellPos, b: CellPos) => void;
@@ -152,20 +153,13 @@ export const MapGrid: React.FC<MapGridProps> = props => {
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomTo]);
 
-  // --- Panning (Space + drag or middle-button drag) ------------------------
+  // --- Panning (Space + drag or middle-button drag; two fingers on touch) --
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const panRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 
-  const startPan = (e: React.MouseEvent) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    if (e.button !== 1 && !(e.button === 0 && spaceHeld)) return;
-    e.preventDefault();
-    e.stopPropagation(); // do not paint
-    panRef.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
-    setIsPanning(true);
-  };
+  /** Whether a mouse button press pans instead of using the tool. */
+  const isPanButton = (button: number) => button === 1 || (button === 0 && spaceHeld);
 
   // --- Drawing ------------------------------------------------------------
   // The hovered cell; the keyboard cursor moves it too
@@ -200,33 +194,172 @@ export const MapGrid: React.FC<MapGridProps> = props => {
     return row >= 0 && col >= 0 && row < rows && col < cols ? { row, col } : null;
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    const pos = cellAt(e.clientX, e.clientY);
-    if (!pos) return;
-    e.preventDefault();
-    if (tool === 'rect' && !e.altKey) {
+  /** Starts the active tool on a cell (mouse press, or a touch that became a stroke). */
+  const beginAt = (pos: CellPos, altKey: boolean) => {
+    const { tool: activeTool, onCellDown } = propsRef.current;
+    if (activeTool === 'rect' && !altKey) {
       setRect({ a: pos, b: pos });
       return;
     }
-    if ((tool === 'paint' || tool === 'erase') && !e.altKey) strokeRef.current = pos;
-    props.onCellDown(pos.row, pos.col, e.altKey);
+    if ((activeTool === 'paint' || activeTool === 'erase') && !altKey) strokeRef.current = pos;
+    onCellDown(pos.row, pos.col, altKey);
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (panRef.current) return;
-    const pos = cellAt(e.clientX, e.clientY);
-    setHover(prev => (prev?.row === pos?.row && prev?.col === pos?.col ? prev : pos));
-    if (!pos) return;
+  /** Continues a paint/erase stroke or a rectangle onto a cell. */
+  const continueTo = (pos: CellPos) => {
     const last = strokeRef.current;
     if (last && (last.row !== pos.row || last.col !== pos.col)) {
-      lineCells(last, pos).forEach(p => props.onCellDrag(p.row, p.col));
+      lineCells(last, pos).forEach(p => propsRef.current.onCellDrag(p.row, p.col));
       strokeRef.current = pos;
     }
     if (rectRef.current) {
       const { a, b } = rectRef.current;
       if (b.row !== pos.row || b.col !== pos.col) setRect({ a, b: pos });
     }
+  };
+
+  /** Ends the stroke (one undo step) and fills the rectangle, unless `commitRect` is false. */
+  const finishStroke = useCallback((commitRect: boolean) => {
+    if (strokeRef.current) {
+      strokeRef.current = null;
+      propsRef.current.onStrokeEnd();
+    }
+    const r = rectRef.current;
+    if (r) {
+      setRect(null);
+      if (commitRect) propsRef.current.onRect(r.a, r.b);
+    }
+  }, [setRect]);
+
+  // --- Touch: one finger uses the tool, two fingers pan and pinch-zoom -----
+  const touchesRef = useRef(new Map<number, Point>());
+  // A single touch waits briefly before it paints, so a second finger can turn it into a gesture
+  const pendingRef = useRef<{ id: number; pos: CellPos; start: Point; time: number; timer: number } | null>(null);
+  const gestureRef = useRef<{ startDist: number; startPx: number; mid: Point } | null>(null);
+
+  const dropPending = () => {
+    if (pendingRef.current) window.clearTimeout(pendingRef.current.timer);
+    pendingRef.current = null;
+  };
+
+  const commitPending = () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    dropPending();
+    beginAt(pending.pos, false);
+  };
+
+  useEffect(() => () => {
+    if (pendingRef.current) window.clearTimeout(pendingRef.current.timer);
+  }, []);
+
+  const handleTouchDown = (e: React.PointerEvent) => {
+    const touches = touchesRef.current;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 1 && !gestureRef.current) {
+      const pos = cellAt(e.clientX, e.clientY);
+      setHover(pos);
+      if (!pos) return;
+      pendingRef.current = {
+        id: e.pointerId,
+        pos,
+        start: { x: e.clientX, y: e.clientY },
+        time: e.timeStamp,
+        timer: window.setTimeout(commitPending, TOUCH_DELAY_MS),
+      };
+    } else if (touches.size === 2) {
+      // Second finger: stop drawing and start a pan / pinch gesture
+      dropPending();
+      finishStroke(false);
+      setHover(null);
+      const [a, b] = Array.from(touches.values());
+      gestureRef.current = { startDist: distance(a, b), startPx: cellPxRef.current, mid: midpoint(a, b) };
+    }
+  };
+
+  const handleTouchMove = (e: React.PointerEvent) => {
+    const touches = touchesRef.current;
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    const gesture = gestureRef.current;
+    if (gesture) {
+      if (touches.size < 2) return; // a finger lifted: draw again only after all fingers are up
+      const el = scrollRef.current;
+      const [a, b] = Array.from(touches.values());
+      const mid = midpoint(a, b);
+      if (el) {
+        el.scrollLeft -= mid.x - gesture.mid.x;
+        el.scrollTop -= mid.y - gesture.mid.y;
+      }
+      gesture.mid = mid;
+      const target = clamp(Math.round(pinchZoom(gesture.startPx, gesture.startDist, distance(a, b))), MIN_CELL_PX, MAX_CELL_PX);
+      if (target !== cellPxRef.current) zoomTo(target, { clientX: mid.x, clientY: mid.y });
+      return;
+    }
+
+    const pending = pendingRef.current;
+    if (pending && pending.id === e.pointerId) {
+      const dx = e.clientX - pending.start.x;
+      const dy = e.clientY - pending.start.y;
+      if (!shouldStartStroke({ dx, dy, elapsedMs: e.timeStamp - pending.time })) return;
+      commitPending();
+    }
+    const pos = cellAt(e.clientX, e.clientY);
+    setHover(prev => (prev?.row === pos?.row && prev?.col === pos?.col ? prev : pos));
+    if (pos) continueTo(pos);
+  };
+
+  const handleTouchUp = (e: React.PointerEvent) => {
+    const touches = touchesRef.current;
+    if (!touches.delete(e.pointerId)) return;
+    const cancelled = e.type === 'pointercancel';
+    if (pendingRef.current?.id === e.pointerId) {
+      if (cancelled) dropPending();
+      else commitPending(); // a quick tap
+    }
+    if (gestureRef.current) {
+      if (touches.size === 0) gestureRef.current = null;
+      return;
+    }
+    if (touches.size === 0) {
+      finishStroke(!cancelled);
+      setHover(null);
+    }
+  };
+
+  // --- Pointer input (mouse, pen and touch) --------------------------------
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      handleTouchDown(e);
+      return;
+    }
+    const el = scrollRef.current;
+    if (el && isPanButton(e.button)) {
+      panRef.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
+      setIsPanning(true);
+      return;
+    }
+    if (e.button !== 0) return;
+    const pos = cellAt(e.clientX, e.clientY);
+    if (pos) beginAt(pos, e.altKey);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      handleTouchMove(e);
+      return;
+    }
+    if (panRef.current) return;
+    const pos = cellAt(e.clientX, e.clientY);
+    setHover(prev => (prev?.row === pos?.row && prev?.col === pos?.col ? prev : pos));
+    if (pos) continueTo(pos);
+  };
+
+  // No text selection, focus change or middle-click autoscroll when pressing on the map
+  const handleMouseDown = (e: React.MouseEvent) => {
+    const onGrid = !!gridRef.current?.contains(e.target as Node);
+    if (isPanButton(e.button) || (e.button === 0 && onGrid)) e.preventDefault();
   };
 
   // Scrolls the viewport so a cell is fully visible
@@ -286,37 +419,32 @@ export const MapGrid: React.FC<MapGridProps> = props => {
     revealCell(pos);
   };
 
-  // Mouse up and pan moves are tracked on the window so they also end outside the map
+  // Mouse and pen release and pan moves are tracked on the window so they also end outside the map
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const pan = panRef.current;
       const el = scrollRef.current;
-      if (!pan || !el) return;
+      if (!pan || !el || e.pointerType === 'touch') return;
       el.scrollLeft = pan.left - (e.clientX - pan.x);
       el.scrollTop = pan.top - (e.clientY - pan.y);
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return; // touches end in handleTouchUp
       if (panRef.current) {
         panRef.current = null;
         setIsPanning(false);
       }
-      if (strokeRef.current) {
-        strokeRef.current = null;
-        propsRef.current.onStrokeEnd();
-      }
-      const r = rectRef.current;
-      if (r) {
-        setRect(null);
-        propsRef.current.onRect(r.a, r.b);
-      }
+      finishStroke(e.type === 'pointerup');
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
-  }, [setRect]);
+  }, [finishStroke]);
 
   // Keyboard: zoom (+ - 0), Space to pan, Escape cancels a rectangle
   useEffect(() => {
@@ -393,11 +521,23 @@ export const MapGrid: React.FC<MapGridProps> = props => {
   const cursor = isPanning ? 'grabbing' : spaceHeld ? 'grab' : 'crosshair';
   const zoomPercent = Math.round((cellPx / fitPx) * 100);
   const zoomButton =
-    'w-7 h-7 flex items-center justify-center rounded-md text-slate-300 hover:text-white hover:bg-slate-700 transition-colors';
+    'w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 flex items-center justify-center rounded-md text-slate-300 hover:text-white hover:bg-slate-700 transition-colors';
 
   return (
     <div className="relative w-full h-full">
-      <div ref={scrollRef} className="absolute inset-0 overflow-auto" onMouseDownCapture={startPan} style={{ cursor }}>
+      <div
+        ref={scrollRef}
+        className="absolute inset-0 overflow-auto touch-none"
+        style={{ cursor }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handleTouchUp}
+        onPointerCancel={handleTouchUp}
+        onPointerLeave={e => {
+          if (e.pointerType !== 'touch') setHover(null);
+        }}
+        onMouseDown={handleMouseDown}
+      >
         <div className="flex min-w-full min-h-full w-max p-8">
           <div
             ref={gridRef}
@@ -420,9 +560,6 @@ export const MapGrid: React.FC<MapGridProps> = props => {
               gridTemplateColumns: `repeat(${cols}, ${cellPx}px)`,
               gridTemplateRows: `repeat(${rows}, ${cellPx}px)`,
             }}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={() => setHover(null)}
           >
             <Cells grid={grid} currentHeight={currentHeight} />
             {overlay}
@@ -443,7 +580,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
       </div>
 
       {/* Zoom controls */}
-      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-700 shadow-lg backdrop-blur-xs">
+      <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-700 shadow-lg backdrop-blur-xs">
         <button className={zoomButton} onClick={() => zoomTo(cellPx / ZOOM_STEP)} title="Zoom out (-)" aria-label="Zoom out">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" d="M5 12h14" />
@@ -456,7 +593,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
           </svg>
         </button>
         <button
-          className={`${zoomButton} w-auto px-2 text-xs font-medium ${zoomPx === null ? 'text-brand-300' : ''}`}
+          className={`${zoomButton} w-auto pointer-coarse:w-auto px-2 text-xs font-medium ${zoomPx === null ? 'text-brand-300' : ''}`}
           onClick={() => zoomTo(null)}
           title="Fit the map to the screen (0)"
           aria-label="Fit the map to the screen"

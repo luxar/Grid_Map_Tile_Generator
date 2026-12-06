@@ -10,6 +10,17 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Added
+- Works on phones and tablets. On a touch screen, one finger uses the selected tool (tap or drag)
+  and two fingers move the map and pinch to zoom.
+- On small screens the tile palette and the report open as side panels (**Tiles** and **Report**
+  buttons; the Report button shows how many tiles are missing), and the less used actions are in a
+  **⋯** menu.
+- On phones and tablets, **Share link** opens the system share menu.
+
+### Changed
+- Bigger buttons and fields on touch screens, and dialogs fit small screens.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

@@ -34,8 +34,8 @@ const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
   const totalHeightCm = (totalHeight * 2.54).toFixed(0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="resize-title" className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl shadow-2xl transform transition-all">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/70 backdrop-blur-xs">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="resize-title" className="w-full max-w-md max-h-[90dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] sm:pb-0 bg-slate-900 border border-slate-700 rounded-t-xl sm:rounded-xl shadow-2xl transform transition-all">
         <div className="p-6 border-b border-slate-800">
           <h2 id="resize-title" className="text-xl font-bold text-white">Resize Grid</h2>
           <p className="text-sm text-slate-400 mt-1">

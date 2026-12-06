@@ -66,18 +66,21 @@ Everything sits at the repo root. There is no `src/` folder.
 | `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
 | `types.ts` | `TileCategory`, `TileDefinition`, `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
 | `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
-| `components/MapGrid.tsx` | Renders the grid; mouse input by coordinates, cursor preview, rectangle drag, zoom and pan |
+| `components/MapGrid.tsx` | Renders the grid; pointer input (mouse, pen, touch) by coordinates, cursor preview, rectangle drag, zoom and pan (pinch on touch) |
 | `components/Toolbar.tsx` | Tool buttons (`TOOLS`, `TOOL_KEYS` shortcuts) and the brush preview with rotation |
 | `components/TilePalette.tsx` | Tile picker grouped by category |
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
 | `components/ResizeModal.tsx`, `HelpModal.tsx` | Modals |
+| `components/OverflowMenu.tsx` | "⋯" menu for the header actions on phones and tablets |
 | `utils/billOfMaterials.ts` | Pieces needed per tile, composite and ignored tiles, missing counts |
 | `utils/exportMap.tsx` | PNG and printable PDF export (map drawn on a canvas; PDF with jsPDF). Loaded on demand |
 | `utils/shareLink.ts` | Encode and decode a map in a `#map=` share link |
 | `utils/mapReducer.ts` | Grid + undo/redo reducer (whole-grid snapshots, strokes, 100-step limit) |
 | `utils/mapTools.ts` | Flood fill, rectangle and line (drag gap filling) helpers |
 | `utils/mapData.ts` | `normalizeCell` / `normalizeGrid` / `normalizeInventory`: validate loaded files, autosave and links |
+| `utils/touchGesture.ts` | Touch maths: pinch zoom, and when a single touch becomes a stroke |
+| `utils/useMediaQuery.ts` | `useMediaQuery` and the `TABLET_QUERY` / `DESKTOP_QUERY` breakpoints |
 | `utils/keyboard.ts` | `isTypingTarget` (skip shortcuts while typing), `isActivatableTarget` (leave Space/Enter to buttons) |
 | `utils/useDialog.ts` | Modal behaviour: focus in, Tab trap, Escape, focus back |
 | `tests/` | Vitest unit tests (reducer, tools, bill of materials, data validation, share links) |
@@ -137,6 +140,22 @@ Some palette tiles are not a single printed piece. The report must count the phy
 - Refs that window listeners read (`rectRef`, `propsRef`, ...) must not be written during render
   (the `react-hooks/refs` lint rule). Update them in a layout effect, or in the handler together
   with the state when an event that comes right after must see the new value (see `setRect`).
+
+## Touch and small screens
+
+- The app works on phones and tablets. Layout: below `md` (768 px) the palette and the report are
+  slide-in panels; from `md` to `lg` (1024 px) only the report is; from `lg` it is the
+  three-column desktop layout, which must not change. Below `lg` Resize, Clear and Help are in
+  the `OverflowMenu`. `App.tsx` renders each panel once and switches its classes; when a panel is a
+  slide-in it is a dialog (`useDialog`) and global shortcuts are off.
+- The map uses **Pointer Events** only (no mouse or touch events). One finger uses the active tool;
+  a single touch waits up to `TOUCH_DELAY_MS` or `TAP_SLOP_PX` before it starts, so a second finger
+  can turn it into a two-finger pan and pinch-zoom without painting a cell. A second finger ends a
+  stroke (one undo step) and drops a rectangle. Any new tool must work with a tap as well as with
+  `Enter`.
+- `touch-action: none` is set on the map scroller only. Do not disable page zoom in the viewport.
+- Use the `pointer-coarse:` variant for bigger touch targets (about 40 px) and `text-base` on
+  inputs (iOS zooms into fields under 16 px). Use `dvh` heights and `env(safe-area-inset-*)`.
 
 ## Accessibility
 

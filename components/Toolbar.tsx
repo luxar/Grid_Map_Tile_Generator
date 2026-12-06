@@ -66,10 +66,10 @@ export const TOOL_KEYS: Record<string, EditorTool> = Object.fromEntries(TOOLS.ma
 
 export const Toolbar: React.FC<ToolbarProps> = ({ tool, onSelectTool, brush, onRotateBrush }) => {
   const brushTile = TILE_MAP[brush.tileId] || TILE_MAP['none'];
-  const iconButton = 'w-8 h-8 flex items-center justify-center rounded-md transition-colors';
+  const iconButton = 'w-8 h-8 pointer-coarse:w-10 pointer-coarse:h-10 shrink-0 flex items-center justify-center rounded-md transition-colors';
 
   return (
-    <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800" role="toolbar" aria-label="Editing tools">
+    <div className="flex shrink-0 items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800" role="toolbar" aria-label="Editing tools">
       {TOOLS.map(t => (
         <button
           key={t.id}
@@ -99,7 +99,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ tool, onSelectTool, brush, onR
         {svg('M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5')}
       </button>
       <div
-        className="w-8 h-8 rounded-sm overflow-hidden border border-slate-600 shrink-0"
+        className="w-8 h-8 pointer-coarse:w-10 pointer-coarse:h-10 rounded-sm overflow-hidden border border-slate-600 shrink-0"
         title={`Brush: ${brushTile.label}, ${brush.rotation}°, level ${brush.height || 0}`}
         role="img"
         aria-label={`Brush: ${brushTile.label}, ${brush.rotation}°, level ${brush.height || 0}`}

@@ -20,6 +20,8 @@ interface ReportPanelProps {
   onExportPng: () => void;
   onExportPdf: () => void;
   onShareLink: () => void;
+  /** Set when the panel is a slide-in panel (phones and tablets): shows a close button. */
+  onClose?: () => void;
 }
 
 export const ReportPanel: React.FC<ReportPanelProps> = ({
@@ -33,6 +35,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
   onExportPng,
   onExportPdf,
   onShareLink,
+  onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<'report' | 'collection'>('report');
 
@@ -93,6 +96,19 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
         >
           My Collection
         </button>
+        {onClose && (
+          <div className="flex items-center px-1">
+            <button
+            onClick={onClose}
+            className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            aria-label="Close the report"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          </div>
+        )}
       </div>
 
       {/* Tab Content */}
@@ -238,7 +254,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <button 
-                                                    className="w-6 h-6 flex items-center justify-center rounded-sm bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                                                    className="w-6 h-6 pointer-coarse:w-9 pointer-coarse:h-9 flex items-center justify-center rounded-sm bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
                                                     onClick={() => onUpdateInventory(tile.id, Math.max(0, (inventory[tile.id] || 0) - 1))}
                                                     aria-label={`Remove one ${tile.label}`}
                                                 >
@@ -246,6 +262,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                                 </button>
                                                 <input 
                                                     type="number" 
+                                                    inputMode="numeric"
                                                     min="0"
                                                     value={inventory[tile.id] || 0}
                                                     aria-label={`${tile.label} owned`}
@@ -253,10 +270,10 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                                         const val = parseInt(e.target.value);
                                                         onUpdateInventory(tile.id, isNaN(val) ? 0 : Math.max(0, val));
                                                     }}
-                                                    className="w-12 bg-slate-950 border border-slate-700 rounded-sm px-1 py-0.5 text-center text-sm text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
+                                                    className="w-12 bg-slate-950 border border-slate-700 rounded-sm px-1 py-0.5 text-center text-sm pointer-coarse:text-base text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
                                                 />
                                                 <button 
-                                                    className="w-6 h-6 flex items-center justify-center rounded-sm bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                                                    className="w-6 h-6 pointer-coarse:w-9 pointer-coarse:h-9 flex items-center justify-center rounded-sm bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
                                                     onClick={() => onUpdateInventory(tile.id, (inventory[tile.id] || 0) + 1)}
                                                     aria-label={`Add one ${tile.label}`}
                                                 >

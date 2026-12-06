@@ -1,10 +1,14 @@
-import { useState, useEffect, useCallback, useReducer, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useReducer, useRef } from 'react';
 import { MapGrid } from './components/MapGrid';
 import { TilePalette } from './components/TilePalette';
 import { ReportPanel } from './components/ReportPanel';
 import { ResizeModal } from './components/ResizeModal';
 import { HelpModal } from './components/HelpModal';
+import { OverflowMenu } from './components/OverflowMenu';
 import { Toolbar, TOOL_KEYS } from './components/Toolbar';
+import { countMissingTiles, countRequiredTiles } from './utils/billOfMaterials';
+import { useDialog } from './utils/useDialog';
+import { DESKTOP_QUERY, TABLET_QUERY, useMediaQuery } from './utils/useMediaQuery';
 import { GridState, CellData, EditorTool } from './types';
 import { DEFAULT_TILE, DEFAULT_COLS, DEFAULT_ROWS } from './constants';
 import { normalizeGrid, normalizeInventory } from './utils/mapData';
@@ -71,6 +75,20 @@ export default function App() {
   const [isResizeModalOpen, setIsResizeModalOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
 
+  // Small screens: the palette (phones) and the report (phones and tablets) slide in over the map
+  const isTablet = useMediaQuery(TABLET_QUERY);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const paletteIsDrawer = !isTablet;
+  const reportIsDrawer = !isDesktop;
+  const [mobilePanel, setMobilePanel] = useState<'palette' | 'report' | null>(null);
+  const paletteOpen = paletteIsDrawer && mobilePanel === 'palette';
+  const reportOpen = reportIsDrawer && mobilePanel === 'report';
+  const closePanel = useCallback(() => setMobilePanel(null), []);
+  const paletteRef = useDialog<HTMLDivElement>(paletteOpen, closePanel);
+  const reportRef = useDialog<HTMLDivElement>(reportOpen, closePanel);
+  const panelOpen = paletteOpen || reportOpen;
+  const missingCount = useMemo(() => countMissingTiles(countRequiredTiles(grid), inventory), [grid, inventory]);
+
   // Autosave the current map so a page reload does not lose work
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -129,6 +147,16 @@ export default function App() {
   const handleShareLink = async () => {
     try {
       const url = buildShareUrl(await encodeMap(gridName, tileSize, grid));
+      // Phones and tablets: the system share sheet
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: gridName || DEFAULT_GRID_NAME, url });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return; // the user closed it
+          // Otherwise fall back to the clipboard
+        }
+      }
       try {
         await navigator.clipboard.writeText(url);
         alert('Share link copied to the clipboard.');
@@ -165,7 +193,7 @@ export default function App() {
   // Shortcuts: Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo, R / Shift+R rotate the brush, tool letters
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || isResizeModalOpen || isHelpModalOpen) return;
+      if (isTypingTarget(e.target) || isResizeModalOpen || isHelpModalOpen || panelOpen) return;
       const key = e.key.toLowerCase();
 
       if (e.ctrlKey || e.metaKey) {
@@ -189,7 +217,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo, rotateBrush, isResizeModalOpen, isHelpModalOpen]);
+  }, [handleUndo, handleRedo, rotateBrush, isResizeModalOpen, isHelpModalOpen, panelOpen]);
 
   const handleCellDown = (row: number, col: number, altKey: boolean) => {
     const cell = grid[row]?.[col];
@@ -333,8 +361,40 @@ export default function App() {
   const totalWidthCm = Math.round(totalWidthInches * 2.54);
   const totalHeightCm = Math.round(totalHeightInches * 2.54);
 
+  const iconPath = (d: string, className = 'h-3.5 w-3.5') => (
+    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
+    </svg>
+  );
+  const ICON_RESIZE = 'M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4';
+  const ICON_CLEAR = 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16';
+  const ICON_HELP = 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z';
+
+  const elevationField = (id: string) => (
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className="text-xs font-semibold text-slate-400 whitespace-nowrap">Elevation</label>
+      <select
+        id={id}
+        value={currentHeight}
+        onChange={(e) => setCurrentHeight(Number(e.target.value))}
+        className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 pointer-coarse:py-2 focus:outline-hidden focus:border-brand-500 text-xs pointer-coarse:text-base font-medium cursor-pointer transition-colors"
+      >
+        <option value={0}>0</option>
+        <option value={1}>1</option>
+        <option value={2}>2</option>
+        <option value={3}>3</option>
+      </select>
+    </div>
+  );
+
+  const menuItem = 'w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors';
+
+  // Panel wrappers: slide-in panels on small screens, fixed columns on wide screens
+  const drawerProps = (open: boolean, isDrawer: boolean, labelledBy: string) =>
+    isDrawer && open ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': labelledBy } : {};
+
   return (
-    <div className="flex flex-row h-screen w-full bg-slate-950 text-slate-200">
+    <div className="flex flex-row h-dvh w-full bg-slate-950 text-slate-200">
         
         <ResizeModal 
           isOpen={isResizeModalOpen}
@@ -350,27 +410,52 @@ export default function App() {
           onClose={() => setIsHelpModalOpen(false)}
         />
 
-        {/* Left Side: Palette (Toolbox) - Fixed width */}
-        <div className="w-64 h-full shrink-0 z-20 shadow-xl">
+        {/* Backdrop behind a slide-in panel */}
+        {panelOpen && (
+            <div className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden" onClick={closePanel} aria-hidden="true" />
+        )}
+
+        {/* Left Side: Palette (Toolbox). A slide-in panel on phones */}
+        <div
+            ref={paletteRef}
+            {...drawerProps(paletteOpen, paletteIsDrawer, 'palette-title')}
+            className={`fixed inset-y-0 left-0 z-40 w-[85vw] max-w-72 transition-[translate,visibility] duration-200 ${
+                paletteOpen ? 'translate-x-0' : '-translate-x-full invisible'
+            } md:visible md:static md:z-20 md:w-56 md:max-w-none md:translate-x-0 md:transition-none lg:w-64 h-full shrink-0 shadow-xl`}
+        >
             <TilePalette 
                 selectedTileId={selectedTileId} 
-                onSelectTile={setSelectedTileId} 
+                onSelectTile={(id) => {
+                    setSelectedTileId(id);
+                    if (paletteIsDrawer) closePanel();
+                }}
+                onClose={paletteIsDrawer ? closePanel : undefined}
             />
         </div>
 
         {/* Center: Map Area - Flexible grow */}
         <div className="flex-1 h-full relative flex flex-col min-w-0">
             {/* Header / Top Bar */}
-            <div className="h-16 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between px-6 backdrop-blur-xs z-10">
-                <div className="flex items-center gap-4">
-                    <h1 className="text-xl font-bold text-white flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-brand-500 animate-pulse" aria-hidden="true"></span>
-                        TileMap Architect
+            <div className="h-14 md:h-16 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between gap-2 px-2 md:px-3 lg:px-6 backdrop-blur-xs z-10">
+                <div className="flex items-center gap-2 lg:gap-4 min-w-0 flex-1 lg:flex-none">
+                    <button
+                        onClick={() => setMobilePanel('palette')}
+                        className="md:hidden h-10 px-3 flex items-center gap-1.5 shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 text-xs font-medium transition-colors"
+                        aria-expanded={paletteOpen}
+                        title="Choose a tile"
+                    >
+                        {iconPath('M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z', 'h-4 w-4')}
+                        Tiles
+                    </button>
+
+                    <h1 className="text-xl font-bold text-white flex items-center gap-2 shrink-0">
+                        <span className="w-3 h-3 rounded-full bg-brand-500 animate-pulse hidden md:block" aria-hidden="true"></span>
+                        <span className="sr-only lg:not-sr-only">TileMap Architect</span>
                         <a
                             href="https://github.com/luxar/Grid_Map_Tile_Generator/blob/main/CHANGELOG.md"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[11px] font-mono font-normal text-slate-500 hover:text-brand-300 transition-colors"
+                            className="hidden lg:inline text-[11px] font-mono font-normal text-slate-500 hover:text-brand-300 transition-colors"
                             title="What's new (changelog)"
                             aria-label={`Version ${__APP_VERSION__}, what's new`}
                         >
@@ -378,44 +463,31 @@ export default function App() {
                         </a>
                     </h1>
                     
-                    <div className="h-6 w-px bg-slate-800 hidden sm:block"></div>
+                    <div className="h-6 w-px bg-slate-800 hidden lg:block"></div>
                     
-                    <div className="flex items-center gap-2 group">
+                    <div className="flex items-center gap-2 group min-w-0 flex-1 lg:flex-none">
                         <input 
                             type="text" 
                             value={gridName}
                             onChange={(e) => setGridName(e.target.value)}
-                            className="bg-transparent border-b border-transparent group-hover:border-slate-700 focus:border-brand-500 focus:bg-slate-900/50 focus:outline-hidden px-2 py-1 text-slate-200 placeholder-slate-600 font-medium w-40 sm:w-64 transition-all rounded-t-sm"
+                            className="bg-transparent border-b border-transparent group-hover:border-slate-700 focus:border-brand-500 focus:bg-slate-900/50 focus:outline-hidden px-2 py-1 text-slate-200 placeholder-slate-600 font-medium w-full min-w-0 md:w-32 lg:w-64 pointer-coarse:text-base transition-all rounded-t-sm"
                             placeholder="Untitled Map"
                             title="Rename Map"
                             aria-label="Map name"
                         />
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-slate-700 group-hover:text-slate-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0 text-slate-700 group-hover:text-slate-500 transition-colors hidden lg:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                         </svg>
                     </div>
                 </div>
                 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1.5 lg:gap-4 shrink-0">
                     <div className="text-sm text-slate-400 hidden lg:block">
                         {grid[0]?.length}x{grid.length} Grid <span className="text-slate-600 mx-1">|</span> {totalWidthInches}" x {totalHeightInches}" <span className="text-slate-600 mx-1">/</span> {totalWidthCm}cm x {totalHeightCm}cm
                     </div>
                     <div className="h-6 w-px bg-slate-800 mx-2 hidden lg:block"></div>
                     
-                    <div className="flex items-center gap-2">
-                        <label htmlFor="elevation-select" className="text-xs font-semibold text-slate-400 whitespace-nowrap">Elevation</label>
-                        <select
-                            id="elevation-select"
-                            value={currentHeight} 
-                            onChange={(e) => setCurrentHeight(Number(e.target.value))}
-                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 focus:outline-hidden focus:border-brand-500 text-xs font-medium cursor-pointer transition-colors"
-                        >
-                            <option value={0}>0</option>
-                            <option value={1}>1</option>
-                            <option value={2}>2</option>
-                            <option value={3}>3</option>
-                        </select>
-                    </div>
+                    <div className="hidden md:block">{elevationField('elevation-select')}</div>
 
                     <div className="h-6 w-px bg-slate-800 mx-2 hidden lg:block"></div>
 
@@ -428,61 +500,102 @@ export default function App() {
                                 key={b.label}
                                 onClick={b.onClick}
                                 disabled={b.count === 0}
+                                aria-label={b.label}
                                 aria-keyshortcuts={b.keys === 'Ctrl+Z' ? 'Control+Z' : 'Control+Y'}
-                                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors border text-xs font-medium ${
+                                className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg transition-colors border text-xs font-medium ${
                                     b.count > 0
                                         ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border-slate-700 cursor-pointer shadow-xs'
                                         : 'bg-slate-850 text-slate-600 border-slate-800/80 cursor-not-allowed opacity-50'
                                 }`}
                                 title={b.count > 0 ? `${b.label} (${b.keys}) - ${b.count} step${b.count === 1 ? '' : 's'} available` : `Nothing to ${b.label.toLowerCase()} (${b.keys})`}
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 pointer-coarse:h-4 pointer-coarse:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                     <path d={b.icon} />
                                 </svg>
-                                <span>{b.label}</span>
+                                <span className="hidden lg:inline" aria-hidden="true">{b.label}</span>
                             </button>
                         ))}
                     </div>
 
                     <button 
                         onClick={() => setIsResizeModalOpen(true)}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors border border-slate-700 text-xs font-medium"
+                        className="hidden lg:flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors border border-slate-700 text-xs font-medium"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                        </svg>
+                        {iconPath(ICON_RESIZE)}
                         Resize Map
                     </button>
 
                     <button 
                         onClick={handleReset}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-rose-950/30 hover:bg-rose-900/40 text-rose-400 rounded-lg transition-colors border border-rose-900/30 text-xs font-medium"
+                        className="hidden lg:flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-rose-950/30 hover:bg-rose-900/40 text-rose-400 rounded-lg transition-colors border border-rose-900/30 text-xs font-medium"
                         title="Set all tiles to Sidewalk (asks for confirmation, can be undone)"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
+                        {iconPath(ICON_CLEAR)}
                         Clear Map
                     </button>
 
                     <button 
                         onClick={() => setIsHelpModalOpen(true)}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-indigo-950/30 hover:bg-indigo-900/40 text-indigo-400 rounded-lg transition-colors border border-indigo-900/30 text-xs font-medium"
+                        className="hidden lg:flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-indigo-950/30 hover:bg-indigo-900/40 text-indigo-400 rounded-lg transition-colors border border-indigo-900/30 text-xs font-medium"
                         title="How to use"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                        {iconPath(ICON_HELP)}
                         Help
                     </button>
+
+                    {/* Phones and tablets: open the report panel, with the number of missing tiles */}
+                    <button
+                        onClick={() => setMobilePanel('report')}
+                        className="lg:hidden relative h-10 px-3 flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 text-xs font-medium transition-colors"
+                        aria-expanded={reportOpen}
+                        aria-label={`Report, ${missingCount} tile${missingCount === 1 ? '' : 's'} missing`}
+                        title="Bill of materials and collection"
+                    >
+                        {iconPath('M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', 'h-4 w-4')}
+                        <span className="hidden sm:inline" aria-hidden="true">Report</span>
+                        {missingCount > 0 && (
+                            <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-bold" aria-hidden="true">
+                                {missingCount > 99 ? '99+' : missingCount}
+                            </span>
+                        )}
+                    </button>
+
+                    {/* Phones and tablets: the less used actions go in a menu */}
+                    <OverflowMenu label="More actions" className="lg:hidden">
+                        <div className="px-3 py-2 md:hidden">{elevationField('elevation-select-menu')}</div>
+                        <p className="px-3 py-1 text-[11px] text-slate-500">
+                            {grid[0]?.length}x{grid.length} grid · {totalWidthCm}cm x {totalHeightCm}cm
+                        </p>
+                        <button onClick={() => setIsResizeModalOpen(true)} className={`${menuItem} text-slate-200 hover:bg-slate-800`}>
+                            {iconPath(ICON_RESIZE, 'h-4 w-4')} Resize Map
+                        </button>
+                        <button onClick={handleReset} className={`${menuItem} text-rose-400 hover:bg-rose-950/40`}>
+                            {iconPath(ICON_CLEAR, 'h-4 w-4')} Clear Map
+                        </button>
+                        <button onClick={() => setIsHelpModalOpen(true)} className={`${menuItem} text-indigo-300 hover:bg-indigo-950/40`}>
+                            {iconPath(ICON_HELP, 'h-4 w-4')} Help
+                        </button>
+                        <a
+                            href="https://github.com/luxar/Grid_Map_Tile_Generator/blob/main/CHANGELOG.md"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 pt-1 text-[11px] font-mono text-slate-500 hover:text-brand-300"
+                        >
+                            Version {__APP_VERSION__}, what's new
+                        </a>
+                    </OverflowMenu>
                 </div>
             </div>
 
             {/* Tool strip */}
-            <div className="h-12 border-b border-slate-800 bg-slate-900/30 flex items-center gap-3 px-4">
+            <div className="min-h-12 border-b border-slate-800 bg-slate-900/30 flex items-center gap-3 px-2 md:px-4 py-1 overflow-x-auto">
                 <Toolbar tool={tool} onSelectTool={setTool} brush={brush} onRotateBrush={rotateBrush} />
-                <span className="text-[11px] text-slate-500 hidden xl:block">
-                    Alt+click picks a tile · Space+drag or middle mouse pans · Ctrl+wheel zooms                </span>
+                <span className="text-[11px] text-slate-500 whitespace-nowrap hidden pointer-fine:xl:block">
+                    Alt+click picks a tile · Space+drag or middle mouse pans · Ctrl+wheel zooms
+                </span>
+                <span className="text-[11px] text-slate-500 whitespace-nowrap hidden pointer-coarse:sm:block">
+                    One finger: tool · Two fingers: move and zoom
+                </span>
             </div>
 
             {/* Canvas */}
@@ -508,8 +621,15 @@ export default function App() {
             </div>
         </div>
 
-        {/* Right Side: Report - 1/3 width essentially, but responsive */}
-        <div className="w-80 lg:w-96 h-full shrink-0 z-20 shadow-xl">
+        {/* Right Side: Report. A slide-in panel on phones and tablets */}
+        <div
+            ref={reportRef}
+            {...drawerProps(reportOpen, reportIsDrawer, 'report-panel-title')}
+            className={`fixed inset-y-0 right-0 z-40 w-[90vw] max-w-96 transition-[translate,visibility] duration-200 ${
+                reportOpen ? 'translate-x-0' : 'translate-x-full invisible'
+            } lg:visible lg:static lg:z-20 lg:w-96 lg:max-w-none lg:translate-x-0 lg:transition-none h-full shrink-0 shadow-xl`}
+        >
+            <span id="report-panel-title" className="sr-only">Report</span>
             <ReportPanel 
                 grid={grid} 
                 inventory={inventory}
@@ -521,6 +641,7 @@ export default function App() {
                 onExportPng={() => runExport('png')}
                 onExportPdf={() => runExport('pdf')}
                 onShareLink={handleShareLink}
+                onClose={reportIsDrawer ? closePanel : undefined}
             />
         </div>
 

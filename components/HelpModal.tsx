@@ -15,16 +15,16 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/70 backdrop-blur-xs" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="help-title"
-        className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-xl shadow-2xl transform transition-all"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-slate-900 border border-slate-700 rounded-t-xl sm:rounded-xl shadow-2xl transform transition-all"
         onClick={e => e.stopPropagation()}
       >
-        <div className="p-6 border-b border-slate-800 flex justify-between items-center">
+        <div className="p-4 sm:p-6 border-b border-slate-800 flex justify-between items-center">
           <h2 id="help-title" className="text-xl font-bold text-white flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-6 w-6 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -38,7 +38,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
         
-        <div className="p-6 space-y-6 overflow-y-auto max-h-[70vh]">
+        <div className="p-4 sm:p-6 space-y-6 overflow-y-auto min-h-0 flex-1">
             {/* Section 1: Drawing */}
             <div className="flex gap-4">
                 <div className="shrink-0 w-10 h-10 rounded-full bg-brand-900/30 flex items-center justify-center text-brand-400 font-bold border border-brand-500/30">1</div>
@@ -55,6 +55,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                         <li><strong>Undo / Redo:</strong> <Key>Ctrl+Z</Key> and <Key>Ctrl+Y</Key>. A whole drag is one step.</li>
                         <li><strong>Keyboard only:</strong> <Key>Tab</Key> to the map, move with the arrow keys (<Key>Shift</Key> moves 5 cells) and press <Key>Enter</Key> to use the tool. With the rectangle tool, press <Key>Enter</Key> on two corners.</li>
                         <li><strong>Zoom:</strong> <Key>Ctrl</Key>+wheel, <Key>+</Key> / <Key>-</Key>, or <Key>0</Key> to fit. <strong>Pan:</strong> scroll, <Key>Space</Key>+drag or middle-mouse drag.</li>
+                        <li><strong>Touch screens:</strong> one finger uses the selected tool (tap or drag). Two fingers move the map and pinch to zoom. Use the Eyedropper tool to copy a cell. The <strong>Tiles</strong> and <strong>Report</strong> buttons open the side panels on small screens.</li>
                     </ul>
                 </div>
             </div>
@@ -86,7 +87,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             </div>
         </div>
 
-        <div className="p-6 border-t border-slate-800 bg-slate-900/50 flex justify-end">
+        <div className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 border-t border-slate-800 bg-slate-900/50 flex justify-end">
           <button 
             onClick={onClose}
             className="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium rounded-lg border border-slate-700 transition-colors"
