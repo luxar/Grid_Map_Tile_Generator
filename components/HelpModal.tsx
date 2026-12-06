@@ -5,6 +5,10 @@ interface HelpModalProps {
   onClose: () => void;
 }
 
+const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono text-xs text-amber-300">{children}</kbd>
+);
+
 export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
@@ -33,10 +37,14 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                     <h3 className="text-lg font-medium text-white mb-1">Design Your Map</h3>
                     <ul className="list-disc list-inside text-slate-300 space-y-1 text-sm marker:text-slate-600">
                         <li><strong>Select a Tile:</strong> Choose from the categories in the left sidebar (Terrain, Roads, Channels, etc.).</li>
-                        <li><strong>Place:</strong> Click on any grid cell to place the selected tile.</li>
-                        <li><strong>Rotate:</strong> Click on an already placed tile to rotate it 90 degrees.</li>
-                        <li><strong>Paint:</strong> Click and drag across the grid to place multiple tiles quickly.</li>
-                        <li><strong>Undo (Deshacer):</strong> Press <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono text-xs text-amber-300">Ctrl+Z</kbd> or click the <strong>Deshacer</strong> button to revert placed tiles.</li>
+                        <li><strong>Paint <Key>B</Key>:</strong> Click or drag to place the selected tile. Click a placed tile of the same type to rotate it 90 degrees.</li>
+                        <li><strong>Rotate before placing:</strong> Press <Key>R</Key> (or <Key>Shift+R</Key> to go the other way). The cursor previews the tile with its rotation.</li>
+                        <li><strong>Eraser <Key>E</Key>:</strong> Click or drag to empty cells. Empty cells are not in the print list.</li>
+                        <li><strong>Fill <Key>G</Key>:</strong> Replace a connected area of the same tile and level.</li>
+                        <li><strong>Rectangle <Key>U</Key>:</strong> Drag to fill a rectangle. <Key>Esc</Key> cancels.</li>
+                        <li><strong>Eyedropper <Key>I</Key>:</strong> Copy a cell's tile, rotation and level. <Key>Alt</Key>+click does it with any tool.</li>
+                        <li><strong>Undo / Redo:</strong> <Key>Ctrl+Z</Key> and <Key>Ctrl+Y</Key>. A whole drag is one step.</li>
+                        <li><strong>Zoom:</strong> <Key>Ctrl</Key>+wheel, <Key>+</Key> / <Key>-</Key>, or <Key>0</Key> to fit. <strong>Pan:</strong> scroll, <Key>Space</Key>+drag or middle-mouse drag.</li>
                     </ul>
                 </div>
             </div>

@@ -1,0 +1,117 @@
+# Changelog
+
+All notable changes to TileMap Architect are listed here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). What counts as a breaking change for this app is
+explained in [AGENTS.md](AGENTS.md#versioning-and-releases).
+
+Versions before 1.0.0 were tagged after the fact, by grouping the existing commit history.
+
+## [Unreleased]
+
+### Added
+- Editing tools: Eraser (`E`), Fill (`G`), Rectangle (`U`) and Eyedropper (`I`, or Alt+click with any tool).
+- Rotate the brush before placing with `R` / `Shift+R`. The cursor previews the tile with its rotation.
+- Redo (`Ctrl+Y` / `Ctrl+Shift+Z`) and a Redo button.
+- Zoom (`Ctrl`+wheel, `+` / `-`, `0` to fit, on-screen controls) and pan (scroll, `Space`+drag,
+  middle-mouse drag). The 1200 px size limit is gone.
+- Tool strip with the current brush, and the app version in the header.
+
+### Changed
+- Undo works per action: a whole drag is one step. Clearing and resizing the map can be undone.
+  History keeps the last 100 steps.
+- Dragging places tiles with the brush rotation instead of always 0°.
+- Fast drags no longer skip cells.
+- Only changed cells re-render, which makes large maps faster.
+- The Undo button and the help text are in English, like the rest of the app.
+
+## [1.0.0] - 2026-12-06
+
+First version with stable data formats: saved maps, collections, autosave and `#map=` share links
+(format `v1`) must keep working in every later 1.x release.
+
+### Added
+- The open map is autosaved in the browser (`tilemap_map`) and restored on reload.
+- Export the map as a PNG image or as a printable PDF with the bill of materials.
+- Share a map as a link (`#map=...`), with the map compressed in the URL. No server is needed.
+- `AGENTS.md` (guide for AI coding agents) and `.gitignore`.
+
+### Changed
+- "Clear Map" asks for confirmation and can be undone.
+- Importing a map uses the name stored in the file.
+- Bill of materials rules (`high_mud` = Mud + Tile Riser, ignored helper tiles) moved to
+  `utils/billOfMaterials.ts`, shared by the report and the PDF.
+- Downloads use `Blob` URLs.
+
+### Fixed
+- Active tab, totals and counters were invisible because `brand-*` colours were missing.
+- Undo needed two presses per change in development (StrictMode).
+- A failed map import still renamed the map.
+- Importing a collection did not validate it; bad values broke the totals.
+
+## [0.6.0] - 2026-10-10
+
+### Added
+- Undo with `Ctrl+Z` and an undo button.
+- Report shows how many tiles are missing compared with your collection.
+- Tile: Trench to Mud Hill Inv.
+
+### Changed
+- Imported grids are validated; unknown tiles become empty cells.
+- Report panel layout.
+
+### Removed
+- Tile Trench Bridge (`trench_bridge`). Cells that used it load as empty cells.
+
+## [0.5.0] - 2026-07-19
+
+### Added
+- Trench and Mud tile categories, plus the Industrial terrain tile.
+- Tile Riser, and High Mud (counted as one Mud plus one Tile Riser in the report).
+- Tiles: Mud Hill L B, Trench to Mud Hill, Trench 3 Q. Start Inv.
+
+### Changed
+- Mud Hill L renamed to Mud Hill L A. Trench colours adjusted.
+
+## [0.4.0] - 2026-04-26
+
+### Added
+- Lava Channel tile category.
+- Elevation levels 0–3 for multi-level maps. Cells on other levels are faded.
+
+## [0.3.0] - 2026-02-16
+
+### Added
+- Map name, editable in the header, saved in the exported file and used as its file name.
+- Tiles: Dirt, Greenery, Channel Long L (multi-cell piece with helper cells).
+
+### Changed
+- The Ground tile is labelled Sidewalk.
+
+## [0.2.0] - 2026-01-18
+
+### Added
+- Tile size in the resize dialog; the header shows the real map size in inches and centimetres.
+- Help dialog.
+
+### Changed
+- Uphill tile icon and colour.
+
+## [0.1.0] - 2026-01-10
+
+### Added
+- First version: tile palette by category, paint by click and drag, rotate by clicking a placed tile.
+- Bill of materials and "My Collection" inventory, saved in the browser.
+- Import and export of maps and collections as JSON.
+- Resize the map.
+- Automatic deployment to GitHub Pages.
+
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.6.0...v1.0.0
+[0.6.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/luxar/Grid_Map_Tile_Generator/releases/tag/v0.1.0

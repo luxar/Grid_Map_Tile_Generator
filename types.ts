@@ -26,14 +26,5 @@ export interface CellData {
 
 export type GridState = CellData[][]; // 2D array of CellData
 
-export interface ToolState {
-  selectedTileId: string;
-  isDrawing: boolean;
-}
-
-export interface TileHistoryEntry {
-  row: number;
-  col: number;
-  previousCell: CellData;
-  newCell: CellData;
-}
+/** Editing tools of the map canvas. */
+export type EditorTool = 'paint' | 'erase' | 'fill' | 'rect' | 'pick';

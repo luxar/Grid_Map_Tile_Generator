@@ -53,10 +53,11 @@ Everything sits at the repo root. There is no `src/` folder.
 |---|---|
 | `index.html` | Entry HTML, Tailwind CDN and config, scrollbar styles |
 | `index.tsx` | React mount |
-| `App.tsx` | App state: grid, selected tile, rotation and height, undo history, inventory, import/export, modals |
-| `types.ts` | `TileCategory`, `TileDefinition`, `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `TileHistoryEntry` |
+| `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
+| `types.ts` | `TileCategory`, `TileDefinition`, `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
 | `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
-| `components/MapGrid.tsx` | Renders the grid and handles paint, rotate and drag |
+| `components/MapGrid.tsx` | Renders the grid; mouse input by coordinates, cursor preview, rectangle drag, zoom and pan |
+| `components/Toolbar.tsx` | Tool buttons (`TOOLS`, `TOOL_KEYS` shortcuts) and the brush preview with rotation |
 | `components/TilePalette.tsx` | Tile picker grouped by category |
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
@@ -64,8 +65,14 @@ Everything sits at the repo root. There is no `src/` folder.
 | `utils/billOfMaterials.ts` | Pieces needed per tile, composite and ignored tiles, missing counts |
 | `utils/exportMap.tsx` | PNG and printable PDF export (map drawn on a canvas; PDF with jsPDF). Loaded on demand |
 | `utils/shareLink.ts` | Encode and decode a map in a `#map=` share link |
+| `utils/mapReducer.ts` | Grid + undo/redo reducer (whole-grid snapshots, strokes, 100-step limit) |
+| `utils/mapTools.ts` | Flood fill, rectangle and line (drag gap filling) helpers |
+| `utils/keyboard.ts` | `isTypingTarget`: skip shortcuts while typing |
 | `utils/download.ts` | `downloadBlob`, `safeFileName` |
 | `.github/workflows/deploy.yml` | Builds and deploys to GitHub Pages on every push to `main` |
+| `.github/workflows/release.yml` | Creates a GitHub Release when a `vX.Y.Z` tag is pushed |
+| `CHANGELOG.md` | User-facing change history, one section per version |
+| `globals.d.ts` | Type of `__APP_VERSION__` |
 
 ## Adding a new tile (most common task)
 
@@ -100,6 +107,52 @@ Some palette tiles are not a single printed piece. The report must count the phy
   level. It must **not** add `tile_riser` (or anything else) to the bill of materials. The Tile Riser
   applies only to the mud tiles, through `high_mud`.
 
+## Editor and undo history
+
+- Every grid change goes through `mapReducer` (`utils/mapReducer.ts`). Keep it pure; do not mutate
+  the grid. Copy only the rows and cells that change, so unchanged cells keep their object identity:
+  undo snapshots stay cheap and the memoised cells in `MapGrid` skip re-rendering.
+- One user action is one undo step. A drag is wrapped in `strokeStart` / `strokeEnd`; a single
+  `apply` outside a stroke (fill, rectangle) is its own step. Reset and resize can be undone too.
+- The eraser sets cells to `none`, which the bill of materials ignores.
+- Single-letter shortcuts are listed in `TOOLS` (`components/Toolbar.tsx`); `R` rotates the brush,
+  `+` `-` `0` zoom, Space pans. Check new shortcuts against these and use `isTypingTarget`.
+
+## Versioning and releases
+
+The app follows [Semantic Versioning](https://semver.org/). Its "public API" is the user's data:
+saved map and collection JSON files, `localStorage` (`tilemap_map`, `tilemap_inventory`), `#map=`
+share links and tile ids.
+
+| Bump | When | Examples |
+|---|---|---|
+| **MAJOR** | Old saved files, autosaves or share links stop loading or lose content | Removing or renaming a tile id, dropping support for share format v1 |
+| **MINOR** | New features, compatible with existing data | New tool, new tile or category, export format, share format v2 that still reads v1 |
+| **PATCH** | Fixes and small changes with no new feature | Bug fixes, label, colour or icon tweaks, docs, CI, refactors |
+
+Avoid MAJOR changes: the hard constraints above ask for backward compatibility. Under 1.0.0 (history
+before December 2026) breaking changes were allowed in minor versions.
+
+- **`package.json` `version` is the single source of truth.** Vite injects it as `__APP_VERSION__`
+  (declared in `globals.d.ts`), and the header shows it.
+- **`CHANGELOG.md`** follows Keep a Changelog. Every user-visible change adds a line under
+  `## [Unreleased]` in the same commit, in the section `Added`, `Changed`, `Fixed` or `Removed`.
+  Write for users, not about code.
+- **Tags** are annotated, `vX.Y.Z`, on the release commit. Pushing a tag runs
+  `.github/workflows/release.yml`, which checks the tag matches `package.json` and creates a GitHub
+  Release with that version's changelog section. Deployment does not depend on tags.
+
+To release (from a clean `main`):
+
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty
+   `## [Unreleased]` above it, and update the compare links at the bottom.
+2. `npm version X.Y.Z --no-git-tag-version` (updates `package.json`).
+3. Stage both files explicitly and commit `chore(release): vX.Y.Z`.
+4. `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin main --follow-tags`.
+
+Do not use plain `npm version` with git tagging: on Windows the tree is never clean (see the `:` file
+gotcha below), so it refuses to run.
+
 ## Conventions
 
 - Function components with `React.FC<Props>` and named exports. `App` is the only default export.
@@ -116,6 +169,6 @@ Some palette tiles are not a single printed piece. The report must count the phy
 - `migrated_prompt_history/` has a filename containing `:`, which Windows cannot check out. On Windows
   it shows up as a deleted file in `git status`. Do not commit that deletion by accident: stage files
   explicitly instead of `git add -A` / `git commit -a`.
-- There is no `.gitignore` yet. Never commit `node_modules/` or `dist/`. The CI builds `dist/` itself.
+- Never commit `node_modules/` or `dist/` (both are in `.gitignore`). The CI builds `dist/` itself.
 - `package-lock.json` is not committed; the workflow uses `npm install`, not `npm ci`.
 - GitHub Pages must be set to **Settings → Pages → Source: GitHub Actions** for the deploy to work.
