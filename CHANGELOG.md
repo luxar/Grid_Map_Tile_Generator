@@ -39,6 +39,12 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 - Lava Channel Long L filler cells (Aux 1 and Aux 2) were counted in the bill of materials. They
   are ignored now, like the ones of the normal Channel Long L.
 - Editor shortcuts (such as `Ctrl+Z`) no longer act on the map while a dialog is open.
+- L tiles (Road L, Channel L, Channel Long L, Lava Channel L and Long L, Trench L, Ind. Road L) had
+  a broken corner. They are now a clean bend, so L tiles join without gaps or spikes.
+- Road T, X and End and all industry roads now have the dashed centre line, like Road I and L.
+- Footbridges: the brown bridge is drawn on top of the channel instead of being cut by it, and the
+  Channel Footbridge water has the same colour as the other channel tiles.
+- "Ind. Road C" is now called "Ind. Road L", which is what it is. Saved maps keep working.
 
 ## [1.0.0] - 2026-12-06
 

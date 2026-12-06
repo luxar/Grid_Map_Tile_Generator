@@ -80,7 +80,8 @@ export const TILES: TileDefinition[] = [
   // Industry
   { id: 'industry', label: 'Industry', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#fef3c7', iconType: 'factory' },
   { id: 'industry_road_i', label: 'Ind. Road I', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_i' },
-  { id: 'industry_road_c', label: 'Ind. Road C', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_c' },
+  // Shown as "L"; the id keeps its old "c" because saved maps and share links reference it
+  { id: 'industry_road_c', label: 'Ind. Road L', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_l' },
   { id: 'industry_road_t', label: 'Ind. Road T', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_t' },
   { id: 'industry_road_x', label: 'Ind. Road X', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_x' },
   { id: 'industry_road_end', label: 'Ind. Road End', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_end' },

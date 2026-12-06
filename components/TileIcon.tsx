@@ -7,8 +7,18 @@ interface TileIconProps {
 }
 
 /** SVG artwork for a tile, drawn on a 100×100 viewBox for rotation 0. Null for plain colour tiles. */
+// L-shaped band (30 wide) from the top edge to the right edge. Constant width: the outer corner is a
+// quarter circle around the inner corner (65,35), so four L tiles make a clean ring.
+const L_BAND = 'M35 0 H65 V35 H100 V65 H65 A30 30 0 0 1 35 35 Z';
+// Centre line of that band, for the road markings
+const L_CENTRE = 'M50 0 V35 A15 15 0 0 0 65 50 H100';
+
 export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
   const { bgColor, fgColor, iconType } = tile;
+  // Roads (normal and industry) get a dashed centre line; channels and trenches share their shapes without it
+  const isRoad = iconType.startsWith('road_') || iconType.startsWith('ind_road_');
+  const roadLine = (d: string) =>
+    isRoad && <path d={d} fill="none" stroke={bgColor} strokeWidth="2" strokeDasharray="10 5" />;
     switch (iconType) {
       case 'solid':
         return null;
@@ -60,7 +70,7 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
         return (
           <svg viewBox="0 0 100 100">
              <rect x="35" y="0" width="30" height="100" fill={fgColor} />
-             {iconType === 'road_i' && <path d="M50 0 V100" stroke={bgColor} strokeWidth="2" strokeDasharray="10 5" />}
+             {roadLine('M50 0 V100')}
           </svg>
         );
       case 'dock_i':
@@ -73,10 +83,11 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
       case 'road_l':
       case 'channel_l':
       case 'channel_long_l': // Simplified as L for now
+      case 'ind_road_l':
         return (
           <svg viewBox="0 0 100 100">
-             <path d="M35 0 V50 A15 15 0 0 0 50 65 H100 V35 H50 A15 15 0 0 1 65 20 V0 Z" fill={fgColor} stroke="none" />
-             {iconType === 'road_l' && <path d="M50 0 V50 H100" fill="none" stroke={bgColor} strokeWidth="2" strokeDasharray="10 5" />}
+             <path d={L_BAND} fill={fgColor} />
+             {roadLine(L_CENTRE)}
           </svg>
         );
       case 'channel_long_l_aux_2':
@@ -104,6 +115,7 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
            <svg viewBox="0 0 100 100">
              <rect x="35" y="0" width="30" height="100" fill={fgColor} />
              <rect x="35" y="35" width="65" height="30" fill={fgColor} />
+             {roadLine('M50 0 V100 M65 50 H100')}
            </svg>
         );
       case 'road_x':
@@ -113,6 +125,7 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
           <svg viewBox="0 0 100 100">
             <rect x="35" y="0" width="30" height="100" fill={fgColor} />
             <rect x="0" y="35" width="100" height="30" fill={fgColor} />
+            {roadLine('M50 0 V35 M50 65 V100 M0 50 H35 M65 50 H100')}
           </svg>
         );
        case 'road_end':
@@ -122,14 +135,9 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
            <svg viewBox="0 0 100 100">
              <rect x="35" y="50" width="30" height="50" fill={fgColor} />
              <circle cx="50" cy="50" r="15" fill={fgColor} />
+             {roadLine('M50 50 V100')}
            </svg>
         );
-      case 'ind_road_c':
-         return (
-          <svg viewBox="0 0 100 100">
-             <path d="M35 0 V50 A15 15 0 0 0 50 65 H100 V35 H50 A15 15 0 0 1 65 20 V0 Z" fill={fgColor} stroke="none" />
-          </svg>
-         );
       case 'bridge':
         return (
           <svg viewBox="0 0 100 100">
@@ -187,18 +195,19 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
             <rect x="60" y="70" width="20" height="20" fill={bgColor} />
           </svg>
         );
+       // Footbridges: the channel runs across, the brown bridge (fgColor) is drawn last so it sits on top
        case 'channel_foot':
          return (
            <svg viewBox="0 0 100 100">
+             <rect x="0" y="35" width="100" height="30" fill="#e0f2fe" />
              <rect x="35" y="0" width="30" height="100" fill={fgColor} />
-              <rect x="0" y="35" width="100" height="30" fill="#ffffff" />
            </svg>
          );
        case 'lava_channel_foot':
          return (
            <svg viewBox="0 0 100 100">
+             <rect x="0" y="35" width="100" height="30" fill="#fca5a5" />
              <rect x="35" y="0" width="30" height="100" fill={fgColor} />
-              <rect x="0" y="35" width="100" height="30" fill="#fca5a5" />
            </svg>
          );
        case 'trench_half':
