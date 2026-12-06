@@ -6,7 +6,8 @@ import { ResizeModal } from './components/ResizeModal';
 import { HelpModal } from './components/HelpModal';
 import { Toolbar, TOOL_KEYS } from './components/Toolbar';
 import { GridState, CellData, EditorTool } from './types';
-import { DEFAULT_TILE, DEFAULT_COLS, DEFAULT_ROWS, TILE_MAP } from './constants';
+import { DEFAULT_TILE, DEFAULT_COLS, DEFAULT_ROWS } from './constants';
+import { normalizeGrid, normalizeInventory } from './utils/mapData';
 import { downloadBlob, safeFileName } from './utils/download';
 import { buildShareUrl, decodeMap, encodeMap, SHARE_HASH_PREFIX } from './utils/shareLink';
 import { createInitialGrid, createMapState, mapReducer } from './utils/mapReducer';
@@ -19,44 +20,6 @@ const DEFAULT_TILE_SIZE = 4; // inches
 const DEFAULT_GRID_NAME = 'Untitled Map';
 /** What the eraser leaves behind: an empty cell, which is not counted in the bill of materials. */
 const ERASED_CELL: CellData = { tileId: 'none', rotation: 0, height: 0 };
-
-/** Coerces untrusted cell data (imported file or localStorage) into valid cells. */
-const normalizeCell = (cell: any): CellData => {
-  const isSupported = cell && typeof cell.tileId === 'string' && !!TILE_MAP[cell.tileId];
-  const rotation = typeof cell?.rotation === 'number' && Number.isFinite(cell.rotation)
-    ? ((Math.round(cell.rotation / 90) * 90) % 360 + 360) % 360
-    : 0;
-  const height = typeof cell?.height === 'number' && Number.isFinite(cell.height)
-    ? Math.min(3, Math.max(0, Math.round(cell.height)))
-    : 0;
-  return { tileId: isSupported ? cell.tileId : 'none', rotation, height };
-};
-
-/** Returns a valid rectangular grid, or null if the data is not a usable grid. */
-const normalizeGrid = (data: unknown): GridState | null => {
-  if (!Array.isArray(data) || data.length === 0) return null;
-  if (!data.every(row => Array.isArray(row))) return null;
-  const cols = Math.max(...data.map((row: unknown[]) => row.length));
-  if (cols === 0) return null;
-  // Pad short rows so the grid stays rectangular
-  return data.map((row: unknown[]) =>
-    Array.from({ length: cols }, (_, c) => normalizeCell(row[c]))
-  );
-};
-
-/** Keeps only known tile ids with non-negative integer counts. */
-const normalizeInventory = (data: unknown): Record<string, number> | null => {
-  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
-  const result: Record<string, number> = {};
-  for (const [id, value] of Object.entries(data as Record<string, unknown>)) {
-    if (!TILE_MAP[id]) continue;
-    const count = typeof value === 'number' ? value : Number(value);
-    if (Number.isFinite(count) && count > 0) {
-      result[id] = Math.floor(count);
-    }
-  }
-  return result;
-};
 
 interface SavedMap {
   name: string;
@@ -202,7 +165,7 @@ export default function App() {
   // Shortcuts: Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo, R / Shift+R rotate the brush, tool letters
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target) || isResizeModalOpen || isHelpModalOpen) return;
       const key = e.key.toLowerCase();
 
       if (e.ctrlKey || e.metaKey) {
@@ -226,7 +189,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo, rotateBrush]);
+  }, [handleUndo, handleRedo, rotateBrush, isResizeModalOpen, isHelpModalOpen]);
 
   const handleCellDown = (row: number, col: number, altKey: boolean) => {
     const cell = grid[row]?.[col];
@@ -388,7 +351,7 @@ export default function App() {
         />
 
         {/* Left Side: Palette (Toolbox) - Fixed width */}
-        <div className="w-64 h-full flex-shrink-0 z-20 shadow-xl">
+        <div className="w-64 h-full shrink-0 z-20 shadow-xl">
             <TilePalette 
                 selectedTileId={selectedTileId} 
                 onSelectTile={setSelectedTileId} 
@@ -398,10 +361,10 @@ export default function App() {
         {/* Center: Map Area - Flexible grow */}
         <div className="flex-1 h-full relative flex flex-col min-w-0">
             {/* Header / Top Bar */}
-            <div className="h-16 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between px-6 backdrop-blur-sm z-10">
+            <div className="h-16 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between px-6 backdrop-blur-xs z-10">
                 <div className="flex items-center gap-4">
                     <h1 className="text-xl font-bold text-white flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-brand-500 animate-pulse"></span>
+                        <span className="w-3 h-3 rounded-full bg-brand-500 animate-pulse" aria-hidden="true"></span>
                         TileMap Architect
                         <a
                             href="https://github.com/luxar/Grid_Map_Tile_Generator/blob/main/CHANGELOG.md"
@@ -409,6 +372,7 @@ export default function App() {
                             rel="noopener noreferrer"
                             className="text-[11px] font-mono font-normal text-slate-500 hover:text-brand-300 transition-colors"
                             title="What's new (changelog)"
+                            aria-label={`Version ${__APP_VERSION__}, what's new`}
                         >
                             v{__APP_VERSION__}
                         </a>
@@ -421,9 +385,10 @@ export default function App() {
                             type="text" 
                             value={gridName}
                             onChange={(e) => setGridName(e.target.value)}
-                            className="bg-transparent border-b border-transparent group-hover:border-slate-700 focus:border-brand-500 focus:bg-slate-900/50 focus:outline-none px-2 py-1 text-slate-200 placeholder-slate-600 font-medium w-40 sm:w-64 transition-all rounded-t"
+                            className="bg-transparent border-b border-transparent group-hover:border-slate-700 focus:border-brand-500 focus:bg-slate-900/50 focus:outline-hidden px-2 py-1 text-slate-200 placeholder-slate-600 font-medium w-40 sm:w-64 transition-all rounded-t-sm"
                             placeholder="Untitled Map"
                             title="Rename Map"
+                            aria-label="Map name"
                         />
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-slate-700 group-hover:text-slate-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -438,11 +403,12 @@ export default function App() {
                     <div className="h-6 w-px bg-slate-800 mx-2 hidden lg:block"></div>
                     
                     <div className="flex items-center gap-2">
-                        <label className="text-xs font-semibold text-slate-400 whitespace-nowrap">Elevation</label>
-                        <select 
+                        <label htmlFor="elevation-select" className="text-xs font-semibold text-slate-400 whitespace-nowrap">Elevation</label>
+                        <select
+                            id="elevation-select"
                             value={currentHeight} 
                             onChange={(e) => setCurrentHeight(Number(e.target.value))}
-                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none focus:border-brand-500 text-xs font-medium cursor-pointer transition-colors"
+                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 focus:outline-hidden focus:border-brand-500 text-xs font-medium cursor-pointer transition-colors"
                         >
                             <option value={0}>0</option>
                             <option value={1}>1</option>
@@ -462,9 +428,10 @@ export default function App() {
                                 key={b.label}
                                 onClick={b.onClick}
                                 disabled={b.count === 0}
+                                aria-keyshortcuts={b.keys === 'Ctrl+Z' ? 'Control+Z' : 'Control+Y'}
                                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors border text-xs font-medium ${
                                     b.count > 0
-                                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border-slate-700 cursor-pointer shadow-sm'
+                                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border-slate-700 cursor-pointer shadow-xs'
                                         : 'bg-slate-850 text-slate-600 border-slate-800/80 cursor-not-allowed opacity-50'
                                 }`}
                                 title={b.count > 0 ? `${b.label} (${b.keys}) - ${b.count} step${b.count === 1 ? '' : 's'} available` : `Nothing to ${b.label.toLowerCase()} (${b.keys})`}
@@ -515,8 +482,7 @@ export default function App() {
             <div className="h-12 border-b border-slate-800 bg-slate-900/30 flex items-center gap-3 px-4">
                 <Toolbar tool={tool} onSelectTool={setTool} brush={brush} onRotateBrush={rotateBrush} />
                 <span className="text-[11px] text-slate-500 hidden xl:block">
-                    Alt+click picks a tile · Space+drag or middle mouse pans · Ctrl+wheel zooms
-                </span>
+                    Alt+click picks a tile · Space+drag or middle mouse pans · Ctrl+wheel zooms                </span>
             </div>
 
             {/* Canvas */}
@@ -543,7 +509,7 @@ export default function App() {
         </div>
 
         {/* Right Side: Report - 1/3 width essentially, but responsive */}
-        <div className="w-80 lg:w-96 h-full flex-shrink-0 z-20 shadow-xl">
+        <div className="w-80 lg:w-96 h-full shrink-0 z-20 shadow-xl">
             <ReportPanel 
                 grid={grid} 
                 inventory={inventory}

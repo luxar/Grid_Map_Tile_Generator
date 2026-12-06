@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useDialog } from '../utils/useDialog';
 
 interface ResizeModalProps {
   isOpen: boolean;
@@ -9,27 +10,21 @@ interface ResizeModalProps {
   currentTileSize: number;
 }
 
-export const ResizeModal: React.FC<ResizeModalProps> = ({ 
-  isOpen, 
-  onClose, 
-  onConfirm, 
-  currentRows, 
+// The dialog is only mounted while open, so each opening starts from the current map size
+export const ResizeModal: React.FC<ResizeModalProps> = ({ isOpen, ...props }) =>
+  isOpen ? <ResizeDialog {...props} /> : null;
+
+const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
+  onClose,
+  onConfirm,
+  currentRows,
   currentCols,
   currentTileSize
 }) => {
   const [rows, setRows] = useState(currentRows);
   const [cols, setCols] = useState(currentCols);
   const [tileSize, setTileSize] = useState(currentTileSize);
-
-  useEffect(() => {
-    if (isOpen) {
-      setRows(currentRows);
-      setCols(currentCols);
-      setTileSize(currentTileSize);
-    }
-  }, [isOpen, currentRows, currentCols, currentTileSize]);
-
-  if (!isOpen) return null;
+  const dialogRef = useDialog<HTMLDivElement>(true, onClose);
 
   const totalWidth = cols * tileSize;
   const totalHeight = rows * tileSize;
@@ -39,10 +34,10 @@ export const ResizeModal: React.FC<ResizeModalProps> = ({
   const totalHeightCm = (totalHeight * 2.54).toFixed(0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl shadow-2xl transform transition-all">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="resize-title" className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-xl shadow-2xl transform transition-all">
         <div className="p-6 border-b border-slate-800">
-          <h2 className="text-xl font-bold text-white">Resize Grid</h2>
+          <h2 id="resize-title" className="text-xl font-bold text-white">Resize Grid</h2>
           <p className="text-sm text-slate-400 mt-1">
             Define the grid layout and physical tile dimensions.
           </p>
@@ -51,40 +46,43 @@ export const ResizeModal: React.FC<ResizeModalProps> = ({
         <div className="p-6 space-y-6">
           <div className="grid grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-300">Width (Columns)</label>
+              <label htmlFor="resize-cols" className="text-sm font-medium text-slate-300">Width (Columns)</label>
               <input 
                 type="number" 
                 min="1" 
                 max="50"
+                id="resize-cols"
                 value={cols}
                 onChange={(e) => setCols(Math.max(1, Math.min(50, parseInt(e.target.value) || 1)))}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/50"
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
               />
             </div>
             
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-300">Height (Rows)</label>
+              <label htmlFor="resize-rows" className="text-sm font-medium text-slate-300">Height (Rows)</label>
               <input 
                 type="number" 
                 min="1" 
                 max="50"
+                id="resize-rows"
                 value={rows}
                 onChange={(e) => setRows(Math.max(1, Math.min(50, parseInt(e.target.value) || 1)))}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/50"
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-300">Tile Size (Inches)</label>
+            <label htmlFor="resize-tile-size" className="text-sm font-medium text-slate-300">Tile Size (Inches)</label>
             <div className="flex items-center gap-3">
                <input 
                 type="number" 
                 min="1" 
                 max="24"
+                id="resize-tile-size"
                 value={tileSize}
                 onChange={(e) => setTileSize(Math.max(1, Math.min(24, parseFloat(e.target.value) || 1)))}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/50"
+                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
               />
               <span className="text-sm text-slate-500 whitespace-nowrap">square inches</span>
             </div>

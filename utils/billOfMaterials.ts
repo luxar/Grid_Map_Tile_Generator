@@ -2,11 +2,13 @@ import { GridState, TileDefinition } from '../types';
 import { TILES } from '../constants';
 
 // Tiles that are never counted or shown in the collection:
-// 'none' is an empty cell; the aux tiles are filler cells of the multi-cell Channel Long L.
+// 'none' is an empty cell; the aux tiles are filler cells of the multi-cell (Lava) Channel Long L.
 export const IGNORED_TILES = new Set([
   'none',
   'channel_long_l_aux_1',
   'channel_long_l_aux_2',
+  'lava_channel_long_l_aux_1',
+  'lava_channel_long_l_aux_2',
 ]);
 
 // Palette tiles that are made of several printed pieces. They are not listed

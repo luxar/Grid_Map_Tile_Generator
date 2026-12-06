@@ -28,11 +28,12 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
       </div>
 
       {/* Category Tabs */}
-      <div className="flex overflow-x-auto p-2 gap-1 border-b border-slate-800 scrollbar-hide">
+      <div className="flex overflow-x-auto p-2 gap-1 border-b border-slate-800 scrollbar-hide" role="group" aria-label="Tile categories">
         {categories.map((cat) => (
           <button
             key={cat}
             onClick={() => setActiveCategory(cat)}
+            aria-pressed={activeCategory === cat}
             className={`px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-colors ${
               activeCategory === cat
                 ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/20'
@@ -46,18 +47,19 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
 
       {/* Tile Grid */}
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3" role="group" aria-label={`${activeCategory} tiles`}>
           {filteredTiles.map((tile) => (
             <button
               key={tile.id}
               onClick={() => onSelectTile(tile.id)}
+              aria-pressed={selectedTileId === tile.id}
               className={`group flex flex-col items-center gap-2 p-2 rounded-xl border-2 transition-all ${
                 selectedTileId === tile.id
                   ? 'border-brand-500 bg-slate-800 shadow-lg shadow-brand-500/20'
                   : 'border-transparent bg-slate-800/50 hover:bg-slate-800 hover:border-slate-700'
               }`}
             >
-              <div className="w-12 h-12 rounded-lg overflow-hidden ring-1 ring-slate-900/10 shadow-sm">
+              <div className="w-12 h-12 rounded-lg overflow-hidden ring-1 ring-slate-900/10 shadow-xs" aria-hidden="true">
                 <TileIcon tile={tile} />
               </div>
               <span className={`text-xs text-center font-medium ${

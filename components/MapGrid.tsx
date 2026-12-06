@@ -1,8 +1,8 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { TILE_MAP } from '../constants';
 import { CellData, EditorTool, GridState } from '../types';
 import { CellPos, lineCells } from '../utils/mapTools';
-import { isTypingTarget } from '../utils/keyboard';
+import { isActivatableTarget, isTypingTarget } from '../utils/keyboard';
 import { TileIcon } from './TileIcon';
 
 interface MapGridProps {
@@ -20,6 +20,14 @@ interface MapGridProps {
   /** A rectangle was dragged with the rectangle tool. */
   onRect: (a: CellPos, b: CellPos) => void;
 }
+
+/** What a screen reader announces for the keyboard cursor. */
+const describeCell = (grid: GridState, pos: CellPos) => {
+  const cell = grid[pos.row]?.[pos.col];
+  if (!cell) return '';
+  const tile = TILE_MAP[cell.tileId] || TILE_MAP['none'];
+  return `Row ${pos.row + 1}, column ${pos.col + 1}: ${tile.label}, ${cell.rotation}°, level ${cell.height || 0}`;
+};
 
 const MIN_CELL_PX = 12;
 const MAX_CELL_PX = 256;
@@ -72,7 +80,6 @@ export const MapGrid: React.FC<MapGridProps> = props => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const propsRef = useRef(props);
-  propsRef.current = props;
 
   // --- Zoom ---------------------------------------------------------------
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
@@ -89,7 +96,6 @@ export const MapGrid: React.FC<MapGridProps> = props => {
     : 48;
   const cellPx = zoomPx ?? fitPx;
   const cellPxRef = useRef(cellPx);
-  cellPxRef.current = cellPx;
   const anchorRef = useRef<ZoomAnchor | null>(null);
 
   useLayoutEffect(() => {
@@ -162,11 +168,28 @@ export const MapGrid: React.FC<MapGridProps> = props => {
   };
 
   // --- Drawing ------------------------------------------------------------
+  // The hovered cell; the keyboard cursor moves it too
   const [hover, setHover] = useState<CellPos | null>(null);
-  const [rect, setRect] = useState<{ a: CellPos; b: CellPos } | null>(null);
+  const [focused, setFocused] = useState(false);
+  const lastCursorRef = useRef<CellPos>({ row: 0, col: 0 });
+  useEffect(() => {
+    if (hover) lastCursorRef.current = hover;
+  }, [hover]);
+  const hintId = useId();
+  const [rect, setRectState] = useState<{ a: CellPos; b: CellPos } | null>(null);
+  // The ref changes with the state, so a mouseup that arrives before the next render sees the latest corner
   const rectRef = useRef(rect);
-  rectRef.current = rect;
+  const setRect = useCallback((next: { a: CellPos; b: CellPos } | null) => {
+    rectRef.current = next;
+    setRectState(next);
+  }, []);
   const strokeRef = useRef<CellPos | null>(null); // last cell of the active paint/erase stroke
+
+  // Latest values for window listeners and event handlers (updated after each render)
+  useLayoutEffect(() => {
+    propsRef.current = props;
+    cellPxRef.current = cellPx;
+  });
 
   const cellAt = (clientX: number, clientY: number): CellPos | null => {
     const g = gridRef.current;
@@ -206,6 +229,63 @@ export const MapGrid: React.FC<MapGridProps> = props => {
     }
   };
 
+  // Scrolls the viewport so a cell is fully visible
+  const revealCell = (pos: CellPos) => {
+    const el = scrollRef.current;
+    const g = gridRef.current;
+    if (!el || !g) return;
+    const er = el.getBoundingClientRect();
+    const gr = g.getBoundingClientRect();
+    const left = gr.left + g.clientLeft + pos.col * cellPx - er.left;
+    const top = gr.top + g.clientTop + pos.row * cellPx - er.top;
+    if (left < 0) el.scrollLeft += left;
+    else if (left + cellPx > el.clientWidth) el.scrollLeft += left + cellPx - el.clientWidth;
+    if (top < 0) el.scrollTop += top;
+    else if (top + cellPx > el.clientHeight) el.scrollTop += top + cellPx - el.clientHeight;
+  };
+
+  // Keyboard editing: arrows move the cursor, Enter uses the tool (Alt+Enter picks)
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey) return;
+    const cur = hover ?? lastCursorRef.current;
+    const step = e.shiftKey ? 5 : 1;
+    let next: CellPos;
+    switch (e.key) {
+      case 'ArrowUp': next = { row: cur.row - step, col: cur.col }; break;
+      case 'ArrowDown': next = { row: cur.row + step, col: cur.col }; break;
+      case 'ArrowLeft': next = { row: cur.row, col: cur.col - step }; break;
+      case 'ArrowRight': next = { row: cur.row, col: cur.col + step }; break;
+      case 'Home': next = { row: cur.row, col: 0 }; break;
+      case 'End': next = { row: cur.row, col: cols - 1 }; break;
+      case 'Enter': {
+        e.preventDefault();
+        if (e.repeat || rows === 0 || cols === 0) return;
+        const pos = { row: clamp(cur.row, 0, rows - 1), col: clamp(cur.col, 0, cols - 1) };
+        setHover(pos);
+        if (tool === 'rect' && !e.altKey) {
+          // First Enter sets one corner, the second fills the rectangle
+          if (rectRef.current) {
+            props.onRect(rectRef.current.a, pos);
+            setRect(null);
+          } else {
+            setRect({ a: pos, b: pos });
+          }
+          return;
+        }
+        props.onCellDown(pos.row, pos.col, e.altKey);
+        if ((tool === 'paint' || tool === 'erase') && !e.altKey) props.onStrokeEnd();
+        return;
+      }
+      default:
+        return;
+    }
+    e.preventDefault(); // no page scroll
+    const pos = { row: clamp(next.row, 0, rows - 1), col: clamp(next.col, 0, cols - 1) };
+    setHover(pos);
+    if (rectRef.current) setRect({ a: rectRef.current.a, b: pos });
+    revealCell(pos);
+  };
+
   // Mouse up and pan moves are tracked on the window so they also end outside the map
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -236,13 +316,14 @@ export const MapGrid: React.FC<MapGridProps> = props => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, []);
+  }, [setRect]);
 
   // Keyboard: zoom (+ - 0), Space to pan, Escape cancels a rectangle
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
-      if (e.key === ' ') {
+      // Space pans, unless it is pressing a focused button or link
+      if (e.key === ' ' && !isActivatableTarget(e.target)) {
         e.preventDefault(); // no page scroll, no button press
         setSpaceHeld(true);
         return;
@@ -255,7 +336,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === ' ') {
-        if (!isTypingTarget(e.target)) e.preventDefault();
+        if (!isTypingTarget(e.target) && !isActivatableTarget(e.target)) e.preventDefault();
         setSpaceHeld(false);
       }
     };
@@ -268,7 +349,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [zoomTo]);
+  }, [zoomTo, setRect]);
 
   // --- Overlays -----------------------------------------------------------
   const box = (r0: number, c0: number, r1: number, c1: number): React.CSSProperties => ({
@@ -286,7 +367,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
         className="absolute pointer-events-none border-2 border-brand-400 bg-brand-500/20 flex items-center justify-center"
         style={box(rect.a.row, rect.a.col, rect.b.row, rect.b.col)}
       >
-        <span className="px-1.5 py-0.5 rounded bg-slate-950/80 text-[11px] font-mono text-brand-200 whitespace-nowrap">
+        <span className="px-1.5 py-0.5 rounded-sm bg-slate-950/80 text-[11px] font-mono text-brand-200 whitespace-nowrap">
           {Math.abs(rect.b.col - rect.a.col) + 1}×{Math.abs(rect.b.row - rect.a.row) + 1} {brushTile.label}
         </span>
       </div>
@@ -320,7 +401,18 @@ export const MapGrid: React.FC<MapGridProps> = props => {
         <div className="flex min-w-full min-h-full w-max p-8">
           <div
             ref={gridRef}
-            className="m-auto grid relative bg-slate-900 border-4 border-slate-800 shadow-2xl shadow-black rounded-lg overflow-hidden select-none"
+            tabIndex={0}
+            role="application"
+            aria-roledescription="map editor"
+            aria-label={`Map, ${cols} by ${rows} cells`}
+            aria-describedby={hintId}
+            onKeyDown={handleKeyDown}
+            onFocus={() => {
+              setFocused(true);
+              setHover(prev => prev ?? lastCursorRef.current);
+            }}
+            onBlur={() => setFocused(false)}
+            className="m-auto grid relative bg-slate-900 border-4 border-slate-800 shadow-2xl shadow-black rounded-lg overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-400"
             style={{
               boxSizing: 'content-box',
               width: cols * cellPx,
@@ -338,8 +430,20 @@ export const MapGrid: React.FC<MapGridProps> = props => {
         </div>
       </div>
 
+      {/* Screen reader help and the cell under the keyboard cursor */}
+      <p id={hintId} className="sr-only">
+        Arrow keys move the cursor (Shift moves 5 cells), Home and End go to the row ends. Enter uses the selected
+        tool; with the rectangle tool, press Enter on two corners. Alt+Enter copies the cell. Escape cancels.
+      </p>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {focused && hover
+          ? describeCell(grid, hover) +
+            (rect ? `. Rectangle ${Math.abs(rect.b.col - rect.a.col) + 1} by ${Math.abs(rect.b.row - rect.a.row) + 1}` : '')
+          : ''}
+      </div>
+
       {/* Zoom controls */}
-      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-700 shadow-lg backdrop-blur-sm">
+      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-slate-700 shadow-lg backdrop-blur-xs">
         <button className={zoomButton} onClick={() => zoomTo(cellPx / ZOOM_STEP)} title="Zoom out (-)" aria-label="Zoom out">
           <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" d="M5 12h14" />
@@ -355,6 +459,8 @@ export const MapGrid: React.FC<MapGridProps> = props => {
           className={`${zoomButton} w-auto px-2 text-xs font-medium ${zoomPx === null ? 'text-brand-300' : ''}`}
           onClick={() => zoomTo(null)}
           title="Fit the map to the screen (0)"
+          aria-label="Fit the map to the screen"
+          aria-pressed={zoomPx === null}
         >
           Fit
         </button>

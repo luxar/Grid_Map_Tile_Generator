@@ -19,7 +19,7 @@ interface ToolInfo {
 }
 
 const svg = (paths: string) => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <path d={paths} />
   </svg>
 );
@@ -69,16 +69,17 @@ export const Toolbar: React.FC<ToolbarProps> = ({ tool, onSelectTool, brush, onR
   const iconButton = 'w-8 h-8 flex items-center justify-center rounded-md transition-colors';
 
   return (
-    <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800">
+    <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800" role="toolbar" aria-label="Editing tools">
       {TOOLS.map(t => (
         <button
           key={t.id}
           onClick={() => onSelectTool(t.id)}
           aria-pressed={tool === t.id}
           aria-label={t.label}
+          aria-keyshortcuts={t.key}
           title={`${t.label} (${t.key}): ${t.hint}`}
           className={`${iconButton} ${
-            tool === t.id ? 'bg-brand-600 text-white shadow' : 'text-slate-400 hover:text-white hover:bg-slate-700'
+            tool === t.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-400 hover:text-white hover:bg-slate-700'
           }`}
         >
           {t.icon}
@@ -93,12 +94,15 @@ export const Toolbar: React.FC<ToolbarProps> = ({ tool, onSelectTool, brush, onR
         className={`${iconButton} text-slate-400 hover:text-white hover:bg-slate-700`}
         title="Rotate brush left (Shift+R)"
         aria-label="Rotate brush left"
+        aria-keyshortcuts="Shift+R"
       >
         {svg('M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5')}
       </button>
       <div
-        className="w-8 h-8 rounded overflow-hidden border border-slate-600 flex-shrink-0"
+        className="w-8 h-8 rounded-sm overflow-hidden border border-slate-600 shrink-0"
         title={`Brush: ${brushTile.label}, ${brush.rotation}°, level ${brush.height || 0}`}
+        role="img"
+        aria-label={`Brush: ${brushTile.label}, ${brush.rotation}°, level ${brush.height || 0}`}
       >
         <div className="w-full h-full transition-transform duration-150" style={{ transform: `rotate(${brush.rotation}deg)` }}>
           <TileIcon tile={brushTile} className="w-full h-full" />
@@ -109,10 +113,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({ tool, onSelectTool, brush, onR
         className={`${iconButton} text-slate-400 hover:text-white hover:bg-slate-700`}
         title="Rotate brush right (R)"
         aria-label="Rotate brush right"
+        aria-keyshortcuts="R"
       >
         {svg('M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5')}
       </button>
-      <span className="w-9 text-center text-xs font-mono text-slate-400">{brush.rotation}°</span>
+      <span className="w-9 text-center text-xs font-mono text-slate-400" aria-hidden="true">{brush.rotation}°</span>
     </div>
   );
 };

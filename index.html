@@ -4,71 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TileMap Architect</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              slate: {
-                750: '#2d3748',
-                850: '#1a202c',
-                950: '#0d1117',
-              },
-              // Full scale (Tailwind blue) so every brand-* shade used in the UI exists
-              brand: {
-                50: '#eff6ff',
-                100: '#dbeafe',
-                200: '#bfdbfe',
-                300: '#93c5fd',
-                400: '#60a5fa',
-                500: '#3b82f6',
-                600: '#2563eb',
-                700: '#1d4ed8',
-                800: '#1e40af',
-                900: '#1e3a8a',
-                950: '#172554',
-              }
-            },
-            gridTemplateColumns: {
-              '15': 'repeat(15, minmax(0, 1fr))',
-            },
-            gridTemplateRows: {
-              '12': 'repeat(12, minmax(0, 1fr))',
-            }
-          }
-        }
-      }
-    </script>
-    <style>
-      /* Custom scrollbar for the report panel */
-      ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #1e293b; 
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #475569; 
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #64748b; 
-      }
-    </style>
-<script type="importmap">
-{
-  "imports": {
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "vite": "https://esm.sh/vite@^7.3.1",
-    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2"
-  }
-}
-</script>
-</head>
+    <meta name="description" content="Plan tabletop maps with 3D-printable terrain tiles and get the list of tiles you still need to print." />
+    <meta name="theme-color" content="#0d1117" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+    <!-- Link previews (Open Graph / Twitter). Crawlers need absolute URLs here. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TileMap Architect" />
+    <meta property="og:title" content="TileMap Architect" />
+    <meta property="og:description" content="Plan tabletop maps with 3D-printable terrain tiles and get the list of tiles you still need to print." />
+    <meta property="og:url" content="https://luxar.github.io/Grid_Map_Tile_Generator/" />
+    <meta property="og:image" content="https://luxar.github.io/Grid_Map_Tile_Generator/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The TileMap Architect editor with a tile map and its bill of materials" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
   <body class="bg-slate-950 text-slate-200 overflow-hidden">
     <div id="root" class="h-screen w-screen flex flex-col"></div>
     <script type="module" src="./index.tsx"></script>

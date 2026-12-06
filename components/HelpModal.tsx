@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialog } from '../utils/useDialog';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -6,24 +7,32 @@ interface HelpModalProps {
 }
 
 const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono text-xs text-amber-300">{children}</kbd>
+  <kbd className="px-1.5 py-0.5 bg-slate-800 rounded-sm border border-slate-700 font-mono text-xs text-amber-300">{children}</kbd>
 );
 
 export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-xl shadow-2xl transform transition-all" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-title"
+        className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-xl shadow-2xl transform transition-all"
+        onClick={e => e.stopPropagation()}
+      >
         <div className="p-6 border-b border-slate-800 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <h2 id="help-title" className="text-xl font-bold text-white flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-6 w-6 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             How to Use
           </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors" aria-label="Close help" title="Close (Esc)">
+            <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -32,7 +41,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
         <div className="p-6 space-y-6 overflow-y-auto max-h-[70vh]">
             {/* Section 1: Drawing */}
             <div className="flex gap-4">
-                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-brand-900/30 flex items-center justify-center text-brand-400 font-bold border border-brand-500/30">1</div>
+                <div className="shrink-0 w-10 h-10 rounded-full bg-brand-900/30 flex items-center justify-center text-brand-400 font-bold border border-brand-500/30">1</div>
                 <div>
                     <h3 className="text-lg font-medium text-white mb-1">Design Your Map</h3>
                     <ul className="list-disc list-inside text-slate-300 space-y-1 text-sm marker:text-slate-600">
@@ -44,6 +53,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                         <li><strong>Rectangle <Key>U</Key>:</strong> Drag to fill a rectangle. <Key>Esc</Key> cancels.</li>
                         <li><strong>Eyedropper <Key>I</Key>:</strong> Copy a cell's tile, rotation and level. <Key>Alt</Key>+click does it with any tool.</li>
                         <li><strong>Undo / Redo:</strong> <Key>Ctrl+Z</Key> and <Key>Ctrl+Y</Key>. A whole drag is one step.</li>
+                        <li><strong>Keyboard only:</strong> <Key>Tab</Key> to the map, move with the arrow keys (<Key>Shift</Key> moves 5 cells) and press <Key>Enter</Key> to use the tool. With the rectangle tool, press <Key>Enter</Key> on two corners.</li>
                         <li><strong>Zoom:</strong> <Key>Ctrl</Key>+wheel, <Key>+</Key> / <Key>-</Key>, or <Key>0</Key> to fit. <strong>Pan:</strong> scroll, <Key>Space</Key>+drag or middle-mouse drag.</li>
                     </ul>
                 </div>
@@ -51,7 +61,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
 
             {/* Section 2: Management */}
             <div className="flex gap-4">
-                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-indigo-900/30 flex items-center justify-center text-indigo-400 font-bold border border-indigo-500/30">2</div>
+                <div className="shrink-0 w-10 h-10 rounded-full bg-indigo-900/30 flex items-center justify-center text-indigo-400 font-bold border border-indigo-500/30">2</div>
                 <div>
                     <h3 className="text-lg font-medium text-white mb-1">Manage Resources</h3>
                     <ul className="list-disc list-inside text-slate-300 space-y-1 text-sm marker:text-slate-600">
@@ -64,7 +74,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
 
              {/* Section 3: Tools */}
              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-900/30 flex items-center justify-center text-emerald-400 font-bold border border-emerald-500/30">3</div>
+                <div className="shrink-0 w-10 h-10 rounded-full bg-emerald-900/30 flex items-center justify-center text-emerald-400 font-bold border border-emerald-500/30">3</div>
                 <div>
                     <h3 className="text-lg font-medium text-white mb-1">Tools & Exports</h3>
                     <ul className="list-disc list-inside text-slate-300 space-y-1 text-sm marker:text-slate-600">

@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Tailwind scans the project sources automatically (files ignored by git are skipped). */
+
+@theme {
+  /* Extra dark slate shades used across the UI */
+  --color-slate-750: #2d3748;
+  --color-slate-850: #1a202c;
+  --color-slate-950: #0d1117;
+
+  /* Brand: the full Tailwind blue scale, so every brand-* shade exists */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+}
+
+@layer base {
+  /* Tailwind 3 defaults the app was designed with (Tailwind 4 changed them) */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Custom scrollbars (WebKit / Blink) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}

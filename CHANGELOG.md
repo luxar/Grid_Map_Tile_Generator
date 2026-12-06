@@ -17,14 +17,28 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 - Zoom (`Ctrl`+wheel, `+` / `-`, `0` to fit, on-screen controls) and pan (scroll, `Space`+drag,
   middle-mouse drag). The 1200 px size limit is gone.
 - Tool strip with the current brush, and the app version in the header.
+- Keyboard editing: `Tab` to the map, move with the arrow keys (`Shift` moves 5 cells, `Home` / `End`
+  go to the row ends) and press `Enter` to use the tool. Screen readers announce the cell under the
+  cursor.
+- Better accessibility: buttons announce whether they are on (tools, palette, tabs), and every
+  button and field has a name. Dialogs take focus, keep it inside, close with `Esc` and give
+  focus back.
+- Shared links show a preview (title, description and image), and the site has a favicon.
 
 ### Changed
+- The styles are built with the app instead of loaded from the Tailwind CDN: faster start, no
+  console warning, and the app no longer needs that CDN to load.
 - Undo works per action: a whole drag is one step. Clearing and resizing the map can be undone.
   History keeps the last 100 steps.
 - Dragging places tiles with the brush rotation instead of always 0°.
 - Fast drags no longer skip cells.
 - Only changed cells re-render, which makes large maps faster.
 - The Undo button and the help text are in English, like the rest of the app.
+
+### Fixed
+- Lava Channel Long L filler cells (Aux 1 and Aux 2) were counted in the bill of materials. They
+  are ignored now, like the ones of the normal Channel Long L.
+- Editor shortcuts (such as `Ctrl+Z`) no longer act on the map while a dialog is open.
 
 ## [1.0.0] - 2026-12-06
 

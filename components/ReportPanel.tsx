@@ -70,9 +70,10 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
     <div className="flex flex-col h-full bg-slate-900 border-l border-slate-800">
       
       {/* Tab Navigation */}
-      <div className="flex border-b border-slate-800 bg-slate-900">
-        <button 
-          onClick={() => setActiveTab('report')} 
+      <div className="flex border-b border-slate-800 bg-slate-900" role="group" aria-label="Panel view">
+        <button
+          onClick={() => setActiveTab('report')}
+          aria-pressed={activeTab === 'report'}
           className={`flex-1 py-4 text-sm font-bold tracking-wide transition-colors ${
             activeTab === 'report' 
               ? 'text-brand-400 border-b-2 border-brand-400 bg-slate-800/50' 
@@ -82,7 +83,8 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
           Bill of Materials
         </button>
         <button 
-          onClick={() => setActiveTab('collection')} 
+          onClick={() => setActiveTab('collection')}
+          aria-pressed={activeTab === 'collection'}
           className={`flex-1 py-4 text-sm font-bold tracking-wide transition-colors ${
             activeTab === 'collection' 
               ? 'text-brand-400 border-b-2 border-brand-400 bg-slate-800/50' 
@@ -102,11 +104,11 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
             <div className="p-6 border-b border-slate-800">
                 <div className="flex items-start justify-between mb-2">
                     <h2 className="text-lg font-bold text-white">Total Tiles Required</h2>
-                    <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                        <span className="text-xs font-mono text-brand-400 bg-brand-950/60 border border-brand-500/30 px-2.5 py-1 rounded font-semibold whitespace-nowrap">
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <span className="text-xs font-mono text-brand-400 bg-brand-950/60 border border-brand-500/30 px-2.5 py-1 rounded-sm font-semibold whitespace-nowrap">
                             Total: {totalTiles}
                         </span>
-                        <span className={`text-xs font-mono px-2.5 py-1 rounded font-semibold border whitespace-nowrap ${
+                        <span className={`text-xs font-mono px-2.5 py-1 rounded-sm font-semibold border whitespace-nowrap ${
                             totalMissingTiles > 0 
                                 ? 'text-rose-400 bg-rose-950/60 border-rose-500/30' 
                                 : 'text-emerald-400 bg-emerald-950/60 border-emerald-500/30'
@@ -153,7 +155,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                     >
                                         <div className="flex items-center gap-3">
                                             <div 
-                                                className="w-8 h-8 rounded border border-white/10 shadow-sm flex-shrink-0"
+                                                className="w-8 h-8 rounded-sm border border-white/10 shadow-xs shrink-0"
                                                 style={{ backgroundColor: tile.bgColor }}
                                             ></div>
                                             <span className="text-sm font-medium text-slate-200">{tile.label}</span>
@@ -196,7 +198,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
             <div className="p-6 border-b border-slate-800">
                 <div className="flex items-center justify-between mb-2">
                     <h2 className="text-lg font-bold text-white">Total Tiles in Collection</h2>
-                    <span className="text-xs font-mono text-brand-400 bg-brand-950/60 border border-brand-500/30 px-2.5 py-1 rounded font-semibold">
+                    <span className="text-xs font-mono text-brand-400 bg-brand-950/60 border border-brand-500/30 px-2.5 py-1 rounded-sm font-semibold">
                         Total: {totalCollectionTiles}
                     </span>
                 </div>
@@ -227,7 +229,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                         <div key={tile.id} className="flex items-center justify-between p-2 hover:bg-slate-800/50 rounded-lg transition-colors group">
                                             <div className="flex items-center gap-3 overflow-hidden">
                                                 <div 
-                                                    className="w-6 h-6 rounded border border-white/10 shadow-sm flex-shrink-0"
+                                                    className="w-6 h-6 rounded-sm border border-white/10 shadow-xs shrink-0"
                                                     style={{ backgroundColor: tile.bgColor }}
                                                 ></div>
                                                 <span className="text-sm text-slate-300 truncate group-hover:text-white transition-colors">
@@ -236,8 +238,9 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <button 
-                                                    className="w-6 h-6 flex items-center justify-center rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                                                    className="w-6 h-6 flex items-center justify-center rounded-sm bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
                                                     onClick={() => onUpdateInventory(tile.id, Math.max(0, (inventory[tile.id] || 0) - 1))}
+                                                    aria-label={`Remove one ${tile.label}`}
                                                 >
                                                     -
                                                 </button>
@@ -245,15 +248,17 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                                     type="number" 
                                                     min="0"
                                                     value={inventory[tile.id] || 0}
+                                                    aria-label={`${tile.label} owned`}
                                                     onChange={(e) => {
                                                         const val = parseInt(e.target.value);
                                                         onUpdateInventory(tile.id, isNaN(val) ? 0 : Math.max(0, val));
                                                     }}
-                                                    className="w-12 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-center text-sm text-white focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/50"
+                                                    className="w-12 bg-slate-950 border border-slate-700 rounded-sm px-1 py-0.5 text-center text-sm text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
                                                 />
                                                 <button 
-                                                    className="w-6 h-6 flex items-center justify-center rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
+                                                    className="w-6 h-6 flex items-center justify-center rounded-sm bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition-colors"
                                                     onClick={() => onUpdateInventory(tile.id, (inventory[tile.id] || 0) + 1)}
+                                                    aria-label={`Add one ${tile.label}`}
                                                 >
                                                     +
                                                 </button>

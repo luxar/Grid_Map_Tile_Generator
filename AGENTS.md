@@ -30,11 +30,16 @@ with the tiles the user already owns, so they print only what is missing.
 ## Stack
 
 - React 18 + TypeScript (strict, `noUnusedLocals` and `noUnusedParameters` on), built with Vite 5.
-- Tailwind is loaded from the **CDN** in `index.html`, with an inline `tailwind.config` that adds the
-  `slate-750/850/950`, `brand-*` and `grid-cols-15` / `grid-rows-12` extensions. There is no PostCSS
-  setup, so put custom Tailwind theme values in that inline config.
-- No test framework and no linter are configured. `npm run build` (`tsc && vite build`) is the check:
-  it must pass before you commit.
+- **Tailwind CSS 4**, compiled by the `@tailwindcss/vite` plugin from `index.css`. Custom theme values
+  (`slate-750/850/950`, the `brand-*` scale) go in the `@theme` block there. It scans the sources
+  automatically, so class names must appear whole in the code (`'bg-brand-600'`, never
+  `` `bg-${colour}-600` ``). Use Tailwind 4 names: `shrink-0`, `shadow-xs`, `rounded-sm`,
+  `outline-hidden`, `backdrop-blur-xs`.
+- **Vitest** for unit tests (`tests/*.test.ts`, Node environment, no DOM) and **ESLint 10** with
+  `typescript-eslint` and `eslint-plugin-react-hooks` (`eslint.config.js`).
+- Before you commit, `npm run lint`, `npm test` and `npm run build` must all pass. CI runs the same
+  three steps and does not deploy if one fails. Lint allows no warnings.
+- Keep logic that can be tested out of components, in `utils/`, and add tests for it.
 
 ## Commands
 
@@ -43,6 +48,8 @@ npm install
 npm run dev       # dev server, http://localhost:5173
 npm run build     # type-check + production build into dist/
 npm run preview   # serve dist/, http://localhost:4173
+npm run lint      # ESLint, fails on any warning
+npm test          # Vitest, once (npm run test:watch to keep it running)
 ```
 
 ## Layout
@@ -51,8 +58,11 @@ Everything sits at the repo root. There is no `src/` folder.
 
 | Path | Role |
 |---|---|
-| `index.html` | Entry HTML, Tailwind CDN and config, scrollbar styles |
+| `index.html` | Entry HTML: meta description, favicon, Open Graph / Twitter link preview tags |
+| `index.css` | Tailwind entry: `@theme` colours, Tailwind 3 compatibility defaults, scrollbar styles |
 | `index.tsx` | React mount |
+| `favicon.svg` | Favicon (bundled by Vite) |
+| `public/og-image.png` | Link preview image (1200×630), copied to `dist/` unchanged |
 | `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
 | `types.ts` | `TileCategory`, `TileDefinition`, `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
 | `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
@@ -67,9 +77,13 @@ Everything sits at the repo root. There is no `src/` folder.
 | `utils/shareLink.ts` | Encode and decode a map in a `#map=` share link |
 | `utils/mapReducer.ts` | Grid + undo/redo reducer (whole-grid snapshots, strokes, 100-step limit) |
 | `utils/mapTools.ts` | Flood fill, rectangle and line (drag gap filling) helpers |
-| `utils/keyboard.ts` | `isTypingTarget`: skip shortcuts while typing |
+| `utils/mapData.ts` | `normalizeCell` / `normalizeGrid` / `normalizeInventory`: validate loaded files, autosave and links |
+| `utils/keyboard.ts` | `isTypingTarget` (skip shortcuts while typing), `isActivatableTarget` (leave Space/Enter to buttons) |
+| `utils/useDialog.ts` | Modal behaviour: focus in, Tab trap, Escape, focus back |
+| `tests/` | Vitest unit tests (reducer, tools, bill of materials, data validation, share links) |
+| `eslint.config.js` | ESLint flat config |
 | `utils/download.ts` | `downloadBlob`, `safeFileName` |
-| `.github/workflows/deploy.yml` | Builds and deploys to GitHub Pages on every push to `main` |
+| `.github/workflows/deploy.yml` | Lint, test, build and deploy to GitHub Pages on every push to `main` |
 | `.github/workflows/release.yml` | Creates a GitHub Release when a `vX.Y.Z` tag is pushed |
 | `CHANGELOG.md` | User-facing change history, one section per version |
 | `globals.d.ts` | Type of `__APP_VERSION__` |
@@ -97,8 +111,9 @@ Some palette tiles are not a single printed piece. The report must count the phy
   2 in "Total Tiles Required". It is hidden from "My Collection" because nobody prints a "High Mud".
   Owned `mud` and `tile_riser` stock covers it.
 - **Ignored tiles** (`IGNORED_TILES`) are never counted or shown in the collection: `none` (empty
-  cell), plus `channel_long_l_aux_1` and `channel_long_l_aux_2`. The aux tiles are filler cells for
-  the multi-cell `channel_long_l` piece, which is counted once.
+  cell), plus the `*_aux_1` / `*_aux_2` tiles of `channel_long_l` and `lava_channel_long_l`. The aux
+  tiles are filler cells for the multi-cell Long L pieces, which are counted once. A new multi-cell
+  piece needs its aux tiles added here.
 - Both rules live in **`utils/billOfMaterials.ts`** (`IGNORED_TILES`, `COMPOSITE_TILES`,
   `countRequiredTiles`). The report panel and the PDF export both use it. To add a composite tile,
   add one entry to `COMPOSITE_TILES`; do not special-case tile ids elsewhere.
@@ -117,6 +132,21 @@ Some palette tiles are not a single printed piece. The report must count the phy
 - The eraser sets cells to `none`, which the bill of materials ignores.
 - Single-letter shortcuts are listed in `TOOLS` (`components/Toolbar.tsx`); `R` rotates the brush,
   `+` `-` `0` zoom, Space pans. Check new shortcuts against these and use `isTypingTarget`.
+- Global shortcuts are off while a dialog is open. Space pans only when the focus is not on a
+  button or link (`isActivatableTarget`).
+- Refs that window listeners read (`rectRef`, `propsRef`, ...) must not be written during render
+  (the `react-hooks/refs` lint rule). Update them in a layout effect, or in the handler together
+  with the state when an event that comes right after must see the new value (see `setRect`).
+
+## Accessibility
+
+- The map is keyboard-operable: it is a focusable `role="application"` element. Arrows move the
+  cursor (the same `hover` state the mouse uses), `Enter` applies the tool, `Alt+Enter` picks, and
+  the rectangle tool takes two `Enter` presses. An `aria-live` region announces the cell. Any new
+  tool must also work from `Enter`.
+- Toggle buttons (tools, palette, panel tabs, Fit) set `aria-pressed`. Icon-only buttons need an
+  `aria-label`; fields need a `<label htmlFor>` or `aria-label`. Decorative SVGs get `aria-hidden`.
+- Modals use `useDialog` and `role="dialog"` + `aria-modal` + `aria-labelledby`.
 
 ## Versioning and releases
 
@@ -163,9 +193,11 @@ gotcha below), so it refuses to run.
 
 ## Known gotchas
 
-- `index.html` contains an `importmap` pointing to esm.sh with React 19. It is a leftover from the
-  original AI Studio prototype. Vite bundles React 18 from `node_modules` and ignores it. Do not add
-  dependencies through the import map; add them to `package.json`.
+- The Open Graph tags in `index.html` use absolute `https://luxar.github.io/Grid_Map_Tile_Generator/`
+  URLs, because link preview crawlers need them. This is the only exception to the relative-paths
+  rule. If the repo or Pages URL changes, update them. Regenerate `public/og-image.png` (1200×630)
+  when the UI changes a lot.
+- Vitest is pinned to 3.x: Vitest 4+ needs Vite 6 or later.
 - `migrated_prompt_history/` has a filename containing `:`, which Windows cannot check out. On Windows
   it shows up as a deleted file in `git status`. Do not commit that deletion by accident: stage files
   explicitly instead of `git add -A` / `git commit -a`.
