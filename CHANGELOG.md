@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-06
+
 ### Added
 - Works on phones and tablets. On a touch screen, one finger uses the selected tool (tap or drag)
   and two fingers move the map and pinch to zoom.
@@ -140,7 +142,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.6.0...v1.0.0
 [0.6.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.5.0...v0.6.0
