@@ -65,7 +65,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `favicon.svg` | Favicon (bundled by Vite) |
 | `public/og-image.png` | Link preview image (1200×630), copied to `dist/` unchanged |
 | `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
-| `types.ts` | `TileSet` (Fabricators, Civitas), `MapMode` (Custom, Fabricators, Civitas), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
+| `types.ts` | `TileSet` (Fabricators, Civitas), `MapMode` (Custom, Fabricators, Civitas), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes, `waveColor?` for channel waves, `crackColor?` and `crustColor?` for lava), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
 | `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `CATEGORY_SET` (category → set), `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
 | `utils/tileGroups.ts` | Group tiles by set and category (palette tabs, report, collection, PDF) |
 | `utils/mapModes.ts` | `MODE_CONFIG` per mode: sets shown, `resetsMap` (Custom does not: it only shows every tile), clear tile, grid size and tile size on switch; `tilesForMode`, `isMapMode` |

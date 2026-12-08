@@ -62,8 +62,8 @@ describe('Civitas tiles', () => {
       expect(tileSetOf(tile)).toBe(TileSet.CIVITAS);
       expect(tile.iconType.startsWith('road_')).toBe(true);
       expect(tile.bgColor).toBe(TILE_MAP.ground.bgColor);
-      expect(tile.fgColor).toBe(TILE_MAP.road_i.bgColor);
-      expect(tile.lineColor).toBe(TILE_MAP.road_i.fgColor);
+      expect(tile.fgColor).toBe(TILE_MAP.road_i.fgColor);
+      expect(tile.lineColor).toBe(TILE_MAP.road_i.lineColor);
     }
   });
 

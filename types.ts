@@ -33,6 +33,12 @@ export interface TileDefinition {
   iconType: string; // Used to render specific SVG shapes
   /** Colour of the dashed centre line of road icons. Defaults to bgColor. */
   lineColor?: string;
+  /** Colour of the wave lines drawn on channel water, like the Sea tile. No waves when unset. */
+  waveColor?: string;
+  /** Colour of the glowing cracks drawn on lava channels. No cracks when unset. */
+  crackColor?: string;
+  /** Colour of the dark crust patches drawn on lava channels. No crust when unset. */
+  crustColor?: string;
 }
 
 export interface CellData {

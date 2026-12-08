@@ -10,6 +10,17 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Changed
+- Fabricator's Lair **Road I**, **L**, **T**, **X** and **End** are redrawn: a road twice as wide, dark, with a
+  white dashed centre line on a dark copper base. **Bridge Start** and **Uphill** also get a dark copper base, and
+  are as wide as the roads. Bridge Start has the same dark colour as the roads, and Uphill a lighter
+  shade of it.
+- **Channels**, **Lava Channels** (I, L, T, X, End and Footbridge) and **Industry Roads** are as wide as
+  the roads, as are the Channel Long L and Lava Channel Long L pieces. The Channel and Lava Channel L turn with a square corner; Industry Road L and the Long L pieces stay rounded.
+- **Trench L** turns with a square corner.
+- **Docks** use the dark copper colour instead of brown.
+- **Channels** are recoloured: blue water with wave lines, like the Sea tile, on a dark copper base, like the roads. **Lava Channels** get the same dark copper base with red lava, glowing cracks and dark crust patches.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added
