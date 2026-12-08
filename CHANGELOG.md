@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-08
+
 ### Added
 - New **Civitas** tile set with **Tile I**, **Tile T** and **Tile X**: a sidewalk-coloured tile with
   a dark band and a white dashed centre line.
@@ -172,7 +174,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v0.6.0...v1.0.0
