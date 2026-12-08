@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-08
+
 ### Changed
 - Fabricator's Lair **Road I**, **L**, **T**, **X** and **End** are redrawn: a road twice as wide, dark, with a
   white dashed centre line on a dark copper base. **Bridge Start** and **Uphill** also get a dark copper base, and
@@ -185,7 +187,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.0.0...v1.1.0
