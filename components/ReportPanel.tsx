@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { GridState, TileCategory } from '../types';
+import { GridState, MapMode } from '../types';
 import { TILES } from '../constants';
 import {
   countMissingTiles,
@@ -8,10 +8,14 @@ import {
   isCollectableTile,
   sumCounts,
 } from '../utils/billOfMaterials';
+import { groupTilesBySet } from '../utils/tileGroups';
+import { tilesForMode } from '../utils/mapModes';
 
 interface ReportPanelProps {
   grid: GridState;
   inventory: Record<string, number>;
+  /** Current editor mode: My Collection shows only its tile sets. */
+  mode: MapMode;
   onUpdateInventory: (id: string, count: number) => void;
   onExportGrid: () => void;
   onImportGrid: () => void;
@@ -22,11 +26,14 @@ interface ReportPanelProps {
   onShareLink: () => void;
   /** Set when the panel is a slide-in panel (phones and tablets): shows a close button. */
   onClose?: () => void;
+  /** Set when the panel is a column (desktop): shows a button that collapses it. */
+  onCollapse?: () => void;
 }
 
 export const ReportPanel: React.FC<ReportPanelProps> = ({
   grid,
   inventory,
+  mode,
   onUpdateInventory,
   onExportGrid,
   onImportGrid,
@@ -36,6 +43,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
   onExportPdf,
   onShareLink,
   onClose,
+  onCollapse,
 }) => {
   const [activeTab, setActiveTab] = useState<'report' | 'collection'>('report');
 
@@ -45,29 +53,23 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
   const totalTiles = useMemo(() => sumCounts(counts), [counts]);
   const totalMissingTiles = useMemo(() => countMissingTiles(counts, inventory), [counts, inventory]);
 
-  // Collection: All tiles sorted by category, excluding ignored and composite tiles
-  const allTilesGrouped = useMemo(() => {
-     const grouped: Record<string, typeof TILES> = {};
-     Object.values(TileCategory).forEach(cat => grouped[cat] = []);
-     TILES.forEach(tile => {
-         if (!isCollectableTile(tile.id)) return;
-         if(!grouped[tile.category]) grouped[tile.category] = [];
-         grouped[tile.category].push(tile);
-     });
-     return grouped;
-  }, []);
+  // Collection: the mode's tiles grouped by set and category, excluding ignored and composite tiles
+  const collectionTiles = useMemo(
+    () => tilesForMode(TILES.filter(tile => isCollectableTile(tile.id)), mode),
+    [mode]
+  );
+  const allTilesGrouped = useMemo(() => groupTilesBySet(collectionTiles), [collectionTiles]);
 
   const totalCollectionTiles = useMemo(() => {
     let total = 0;
-    TILES.forEach(tile => {
-      if (!isCollectableTile(tile.id)) return;
+    collectionTiles.forEach(tile => {
       const count = inventory[tile.id] || 0;
       if (typeof count === 'number' && !isNaN(count) && count > 0) {
         total += count;
       }
     });
     return total;
-  }, [inventory]);
+  }, [collectionTiles, inventory]);
 
   return (
     <div className="flex flex-col h-full bg-slate-900 border-l border-slate-800">
@@ -96,6 +98,22 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
         >
           My Collection
         </button>
+        {onCollapse && (
+          <div className="flex items-center px-1">
+            <button
+              id="report-collapse"
+              onClick={onCollapse}
+              className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              aria-label="Collapse the bill of materials and collection"
+              aria-expanded={true}
+              title="Collapse this panel"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        )}
         {onClose && (
           <div className="flex items-center px-1">
             <button
@@ -147,12 +165,15 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                   <p>Map is empty</p>
                 </div>
               ) : (
-                <div className="space-y-6">
-                  {Array.from(new Set(usedTiles.map(t => t.category))).map(cat => (
+                <div className="space-y-8">
+                  {groupTilesBySet(usedTiles).map(({ set, categories }) => (
+                    <section key={set} aria-label={set} className="space-y-6">
+                      <h3 className="text-sm font-bold text-slate-300 pb-1 border-b border-slate-800">{set}</h3>
+                      {categories.map(({ category: cat, tiles }) => (
                       <div key={cat}>
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 ml-1">{cat}</h3>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 ml-1">{cat}</h4>
                           <div className="space-y-2">
-                              {usedTiles.filter(t => t.category === cat).map(tile => {
+                              {tiles.map(tile => {
                                   const needed = counts.get(tile.id) || 0;
                                   const owned = inventory[tile.id] || 0;
                                   const isMissing = needed > owned;
@@ -201,6 +222,8 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                               })}
                           </div>
                       </div>
+                      ))}
+                    </section>
                   ))}
                 </div>
               )}
@@ -224,18 +247,19 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
             </div>
 
             <div className="p-6">
-                <div className="space-y-8">
-                    {Object.keys(allTilesGrouped).map((cat) => {
-                        const tilesInCategory = allTilesGrouped[cat];
-                        if (tilesInCategory.length === 0) return null;
+                <div className="space-y-10">
+                  {allTilesGrouped.map(({ set, categories }) => (
+                  <section key={set} aria-label={set} className="space-y-8">
+                    <h3 className="text-sm font-bold text-slate-300 pb-1 border-b border-slate-800">{set}</h3>
+                    {categories.map(({ category: cat, tiles: tilesInCategory }) => {
                         const catTotal = tilesInCategory.reduce((sum, t) => sum + (inventory[t.id] || 0), 0);
 
                         return (
                             <div key={cat}>
                                 <div className="flex items-center justify-between mb-3 ml-1 sticky top-0 bg-slate-900 py-2 z-10 border-b border-slate-800/50">
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                                         {cat}
-                                    </h3>
+                                    </h4>
                                     <span className="text-[11px] font-mono text-slate-400 mr-1">
                                         {catTotal} {catTotal === 1 ? 'tile' : 'tiles'}
                                     </span>
@@ -286,6 +310,8 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                             </div>
                         );
                     })}
+                  </section>
+                  ))}
                 </div>
             </div>
           </>

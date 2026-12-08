@@ -4,6 +4,7 @@ import { TILE_MAP } from '../constants';
 import { TileSvg } from '../components/TileIcon';
 import { countRequiredTiles, getUsedTiles, sumCounts } from './billOfMaterials';
 import { downloadBlob, safeFileName } from './download';
+import { categoryLabel } from './tileGroups';
 
 export interface MapExportInfo {
   name: string;
@@ -176,7 +177,7 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
     doc.setFontSize(9);
     doc.text(tile.label, colX.tile, y);
     doc.setTextColor(110);
-    doc.text(tile.category, colX.category, y);
+    doc.text(categoryLabel(tile), colX.category, y);
     doc.setTextColor(0);
     doc.text(String(needed), colX.needed, y, { align: 'right' });
     doc.text(String(owned), colX.owned, y, { align: 'right' });

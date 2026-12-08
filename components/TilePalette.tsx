@@ -1,22 +1,35 @@
 import React, { useMemo, useState } from 'react';
 import { TILES } from '../constants';
-import { TileCategory } from '../types';
+import { MapMode, TileCategory, TileSet } from '../types';
+import { MAP_MODES, MODE_CONFIG } from '../utils/mapModes';
+import { categoriesOfSet } from '../utils/tileGroups';
 import { TileIcon } from './TileIcon';
 
 interface TilePaletteProps {
   selectedTileId: string;
   onSelectTile: (id: string) => void;
+  /** Current editor mode: decides which tile sets are shown. */
+  mode: MapMode;
+  /** The user picked another mode in the dropdown (the app asks before switching). */
+  onRequestMode: (mode: MapMode) => void;
+  /** Opens the in-app changelog. */
+  onShowChangelog: () => void;
   /** Set when the palette is a slide-in panel (phones): shows a close button. */
   onClose?: () => void;
 }
 
-export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSelectTile, onClose }) => {
-  const [activeCategory, setActiveCategory] = useState<TileCategory>(TileCategory.TERRAIN);
+export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSelectTile, mode, onRequestMode, onShowChangelog, onClose }) => {
+  const sets = MODE_CONFIG[mode].sets;
+  const [chosenSet, setActiveSet] = useState<TileSet>(sets[0]);
+  // A mode can hide the chosen set: fall back to the mode's first set
+  const activeSet = sets.includes(chosenSet) ? chosenSet : sets[0];
+  // Last category chosen in each set, so switching sets back and forth restores it
+  const [categoryBySet, setCategoryBySet] = useState<Partial<Record<TileSet, TileCategory>>>({});
 
-  // Group tiles by category for rendering
-  const categories = useMemo(() => {
-    return Object.values(TileCategory);
-  }, []);
+  const categories = useMemo(() => categoriesOfSet(activeSet), [activeSet]);
+  const activeCategory = categoryBySet[activeSet] ?? categories[0];
+  const setActiveCategory = (cat: TileCategory) =>
+    setCategoryBySet(prev => ({ ...prev, [activeSet]: cat }));
 
   const filteredTiles = useMemo(() => {
     return TILES.filter(t => t.category === activeCategory);
@@ -25,9 +38,38 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
   return (
     <div className="flex flex-col h-full bg-slate-900 border-r border-slate-800">
       <div className="p-4 border-b border-slate-800 flex items-start justify-between gap-2">
-        <div>
-          <h2 id="palette-title" className="text-xl font-bold text-slate-100">Tools</h2>
-          <p className="text-xs text-slate-400 mt-1">Select a tile type to paint</p>
+        <div className="min-w-0">
+          <span id="palette-title" className="sr-only">Tools</span>
+          <p className="flex flex-wrap items-center gap-x-2 text-lg font-bold leading-tight text-white" aria-hidden="true">
+            <span className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse shrink-0"></span>
+            TileMap Architect
+          </p>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span className="text-[11px] font-mono text-slate-500">v{__APP_VERSION__}</span>
+            <button
+              onClick={onShowChangelog}
+              className="flex items-center gap-1 px-1.5 py-0.5 pointer-coarse:py-1.5 rounded-sm text-[11px] font-medium text-slate-400 hover:text-brand-300 hover:bg-slate-800 transition-colors"
+              title="What's new in each version"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Changelog
+            </button>
+          </div>
+          <div className="flex items-center gap-2 mt-2">
+            <label htmlFor="mode-select" className="text-xs font-semibold text-slate-400">Vendor</label>
+            <select
+              id="mode-select"
+              value={mode}
+              onChange={(e) => onRequestMode(e.target.value as MapMode)}
+              className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 pointer-coarse:py-2 focus:outline-hidden focus:border-brand-500 text-xs pointer-coarse:text-base font-medium cursor-pointer transition-colors"
+            >
+              {MAP_MODES.map(m => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
         </div>
         {onClose && (
           <button
@@ -41,6 +83,26 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
           </button>
         )}
       </div>
+
+      {/* Set Tabs (super sections), only when the mode shows more than one set */}
+      {sets.length > 1 && (
+      <div className="flex p-2 gap-1 border-b border-slate-800" role="group" aria-label="Tile sets">
+        {sets.map((set) => (
+          <button
+            key={set}
+            onClick={() => setActiveSet(set)}
+            aria-pressed={activeSet === set}
+            className={`flex-1 px-3 py-2 pointer-coarse:py-3 text-sm font-bold rounded-lg whitespace-nowrap transition-colors ${
+              activeSet === set
+                ? 'bg-slate-700 text-white ring-1 ring-brand-500/60'
+                : 'bg-slate-800/60 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+            }`}
+          >
+            {set}
+          </button>
+        ))}
+      </div>
+      )}
 
       {/* Category Tabs */}
       <div className="flex overflow-x-auto p-2 gap-1 border-b border-slate-800 scrollbar-hide" role="group" aria-label="Tile categories">
@@ -62,7 +124,7 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
 
       {/* Tile Grid */}
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="grid grid-cols-2 min-[360px]:max-md:grid-cols-3 gap-3" role="group" aria-label={`${activeCategory} tiles`}>
+        <div className="grid grid-cols-2 min-[360px]:max-md:grid-cols-3 gap-3" role="group" aria-label={`${activeSet} ${activeCategory} tiles`}>
           {filteredTiles.map((tile) => (
             <button
               key={tile.id}

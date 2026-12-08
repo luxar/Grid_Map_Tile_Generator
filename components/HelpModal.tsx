@@ -79,6 +79,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                 <div>
                     <h3 className="text-lg font-medium text-white mb-1">Tools & Exports</h3>
                     <ul className="list-disc list-inside text-slate-300 space-y-1 text-sm marker:text-slate-600">
+                        <li><strong>Vendor:</strong> Pick Custom, Fabricators or Civitas above the tile palette. A vendor sets the grid and tile size, the tile Clear Map uses, and which tiles are shown. Switching to Fabricators or Civitas asks first and clears the map; Custom keeps the map and shows every tile.</li>
                         <li><strong>Resize:</strong> Change the grid dimensions using the "Resize Map" button.</li>
                         <li><strong>Save Work:</strong> Use "Export Grid" to save your layout as a JSON file to your computer.</li>
                         <li><strong>Import:</strong> Load a previously saved grid to continue working.</li>

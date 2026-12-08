@@ -1,4 +1,4 @@
-import { TileCategory, TileDefinition } from './types';
+import { TileCategory, TileDefinition, TileSet } from './types';
 
 export const DEFAULT_COLS = 15;
 export const DEFAULT_ROWS = 12;
@@ -85,7 +85,26 @@ export const TILES: TileDefinition[] = [
   { id: 'industry_road_t', label: 'Ind. Road T', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_t' },
   { id: 'industry_road_x', label: 'Ind. Road X', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_x' },
   { id: 'industry_road_end', label: 'Ind. Road End', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'ind_road_end' },
+
+  // Civitas: Tiles (road shapes on a sidewalk-coloured base)
+  { id: 'civitas_tile_i', label: 'Tile I', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_i' },
+  { id: 'civitas_tile_t', label: 'Tile T', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_t' },
+  { id: 'civitas_tile_x', label: 'Tile X', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_x' },
+  { id: 'civitas_sunken_plaza', label: 'Sunken Plaza', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', iconType: 'civitas_plaza' },
 ];
+
+/** Set each category belongs to. A new category must be added here (TypeScript enforces it). */
+export const CATEGORY_SET: Record<TileCategory, TileSet> = {
+  [TileCategory.TERRAIN]: TileSet.FABRICATORS,
+  [TileCategory.ROAD]: TileSet.FABRICATORS,
+  [TileCategory.CHANNEL]: TileSet.FABRICATORS,
+  [TileCategory.LAVA_CHANNEL]: TileSet.FABRICATORS,
+  [TileCategory.DOCK]: TileSet.FABRICATORS,
+  [TileCategory.INDUSTRY]: TileSet.FABRICATORS,
+  [TileCategory.TRENCH]: TileSet.FABRICATORS,
+  [TileCategory.MUD]: TileSet.FABRICATORS,
+  [TileCategory.CIVITAS_TILES]: TileSet.CIVITAS,
+};
 
 export const TILE_MAP = TILES.reduce((acc, tile) => {
   acc[tile.id] = tile;

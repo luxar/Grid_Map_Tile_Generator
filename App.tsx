@@ -4,13 +4,17 @@ import { TilePalette } from './components/TilePalette';
 import { ReportPanel } from './components/ReportPanel';
 import { ResizeModal } from './components/ResizeModal';
 import { HelpModal } from './components/HelpModal';
+import { ModeModal } from './components/ModeModal';
+import { ChangelogModal } from './components/ChangelogModal';
+import { VendorModal } from './components/VendorModal';
 import { OverflowMenu } from './components/OverflowMenu';
 import { Toolbar, TOOL_KEYS } from './components/Toolbar';
 import { countMissingTiles, countRequiredTiles } from './utils/billOfMaterials';
 import { useDialog } from './utils/useDialog';
 import { DESKTOP_QUERY, TABLET_QUERY, useMediaQuery } from './utils/useMediaQuery';
-import { GridState, CellData, EditorTool } from './types';
-import { DEFAULT_TILE, DEFAULT_COLS, DEFAULT_ROWS } from './constants';
+import { GridState, CellData, EditorTool, MapMode } from './types';
+import { DEFAULT_TILE, DEFAULT_COLS, DEFAULT_ROWS, TILE_MAP } from './constants';
+import { DEFAULT_MODE, DEFAULT_TILE_SIZE, isMapMode, MODE_CONFIG } from './utils/mapModes';
 import { normalizeGrid, normalizeInventory } from './utils/mapData';
 import { downloadBlob, safeFileName } from './utils/download';
 import { buildShareUrl, decodeMap, encodeMap, SHARE_HASH_PREFIX } from './utils/shareLink';
@@ -20,7 +24,8 @@ import { isTypingTarget } from './utils/keyboard';
 
 const INVENTORY_STORAGE_KEY = 'tilemap_inventory';
 const MAP_STORAGE_KEY = 'tilemap_map';
-const DEFAULT_TILE_SIZE = 4; // inches
+/** Whether the report column is collapsed on desktop (a view preference, not map data). */
+const REPORT_COLLAPSED_KEY = 'tilemap_report_collapsed';
 const DEFAULT_GRID_NAME = 'Untitled Map';
 /** What the eraser leaves behind: an empty cell, which is not counted in the bill of materials. */
 const ERASED_CELL: CellData = { tileId: 'none', rotation: 0, height: 0 };
@@ -29,6 +34,7 @@ interface SavedMap {
   name: string;
   tileSize: number;
   grid: GridState;
+  mode: MapMode;
 }
 
 const loadSavedMap = (): SavedMap | null => {
@@ -42,6 +48,8 @@ const loadSavedMap = (): SavedMap | null => {
       grid,
       name: typeof data.name === 'string' ? data.name : DEFAULT_GRID_NAME,
       tileSize: typeof data.tileSize === 'number' && data.tileSize > 0 ? data.tileSize : DEFAULT_TILE_SIZE,
+      // Saves from before modes existed open in Custom mode, which shows every tile
+      mode: isMapMode(data.mode) ? data.mode : DEFAULT_MODE,
     };
   } catch (e) {
     console.error('Failed to load map from local storage', e);
@@ -74,6 +82,16 @@ export default function App() {
   const [gridName, setGridName] = useState<string>(savedMap?.name ?? DEFAULT_GRID_NAME);
   const [isResizeModalOpen, setIsResizeModalOpen] = useState(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
+  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  const [mode, setMode] = useState<MapMode>(savedMap?.mode ?? DEFAULT_MODE);
+  /** Mode picked in the dropdown, waiting for the user to confirm the switch. */
+  const [pendingMode, setPendingMode] = useState<MapMode | null>(null);
+  /** On page load, ask which vendor to design for (not when opening a shared map link). */
+  const [isVendorModalOpen, setIsVendorModalOpen] = useState(
+    () => !window.location.hash.startsWith(SHARE_HASH_PREFIX)
+  );
+  const modeConfig = MODE_CONFIG[mode];
+  const clearTileLabel = TILE_MAP[modeConfig.clearTile]?.label ?? modeConfig.clearTile;
 
   // Small screens: the palette (phones) and the report (phones and tablets) slide in over the map
   const isTablet = useMediaQuery(TABLET_QUERY);
@@ -87,19 +105,45 @@ export default function App() {
   const paletteRef = useDialog<HTMLDivElement>(paletteOpen, closePanel);
   const reportRef = useDialog<HTMLDivElement>(reportOpen, closePanel);
   const panelOpen = paletteOpen || reportOpen;
+  // Desktop: the report column can be collapsed to a narrow strip to give the map more room
+  const [reportCollapsed, setReportCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(REPORT_COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const reportHidden = isDesktop && reportCollapsed;
+  const reportToggled = useRef(false);
+  const toggleReport = (collapsed: boolean) => {
+    reportToggled.current = true;
+    setReportCollapsed(collapsed);
+  };
+  useEffect(() => {
+    try {
+      localStorage.setItem(REPORT_COLLAPSED_KEY, reportCollapsed ? '1' : '0');
+    } catch {
+      // Storage can be blocked: the panel simply opens expanded next time
+    }
+    // The button that was pressed is gone: move the focus to the one that replaced it
+    if (reportToggled.current) {
+      reportToggled.current = false;
+      document.getElementById(reportCollapsed ? 'report-expand' : 'report-collapse')?.focus();
+    }
+  }, [reportCollapsed]);
   const missingCount = useMemo(() => countMissingTiles(countRequiredTiles(grid), inventory), [grid, inventory]);
 
   // Autosave the current map so a page reload does not lose work
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       try {
-        localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify({ name: gridName, tileSize, grid }));
+        localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify({ name: gridName, tileSize, grid, mode }));
       } catch (e) {
         console.error('Failed to save map to local storage', e);
       }
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [grid, gridName, tileSize]);
+  }, [grid, gridName, tileSize, mode]);
 
   // Persist the inventory whenever it changes
   useEffect(() => {
@@ -134,6 +178,7 @@ export default function App() {
         );
         if (!confirmed) return;
         dispatch({ type: 'load', grid: sharedGrid });
+        setMode(DEFAULT_MODE); // share links do not carry a mode: show every tile
         setGridName(shared.name || DEFAULT_GRID_NAME);
         if (shared.tileSize > 0) setTileSize(shared.tileSize);
       })
@@ -193,7 +238,7 @@ export default function App() {
   // Shortcuts: Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo, R / Shift+R rotate the brush, tool letters
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || isResizeModalOpen || isHelpModalOpen || panelOpen) return;
+      if (isTypingTarget(e.target) || isResizeModalOpen || isHelpModalOpen || isChangelogOpen || isVendorModalOpen || pendingMode || panelOpen) return;
       const key = e.key.toLowerCase();
 
       if (e.ctrlKey || e.metaKey) {
@@ -217,7 +262,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo, rotateBrush, isResizeModalOpen, isHelpModalOpen, panelOpen]);
+  }, [handleUndo, handleRedo, rotateBrush, isResizeModalOpen, isHelpModalOpen, isChangelogOpen, isVendorModalOpen, pendingMode, panelOpen]);
 
   const handleCellDown = (row: number, col: number, altKey: boolean) => {
     const cell = grid[row]?.[col];
@@ -240,6 +285,8 @@ export default function App() {
         // Clicking a placed tile of the same type and level rotates it
         const sameTile = cell.tileId === brush.tileId && (cell.height || 0) === brush.height;
         const next = sameTile ? { ...cell, rotation: (cell.rotation + 90) % 360 } : brush;
+        // The brush follows the rotated tile, so the next tile is placed at the same angle
+        if (sameTile) setBrushRotation(next.rotation);
         dispatch({ type: 'strokeStart' });
         dispatch({ type: 'apply', changes: [{ row, col, cell: next }] });
         return;
@@ -260,15 +307,26 @@ export default function App() {
 
   const handleReset = () => {
     const confirmed = window.confirm(
-      'Clear the whole map? Every tile will be set to Sidewalk. You can still undo this with Ctrl+Z.'
+      `Clear the whole map? Every tile will be set to ${clearTileLabel}. You can still undo this with Ctrl+Z.`
     );
-    if (confirmed) dispatch({ type: 'reset' });
+    if (confirmed) dispatch({ type: 'reset', tileId: modeConfig.clearTile });
   };
 
   const handleResize = (newRows: number, newCols: number, newTileSize: number) => {
     setTileSize(newTileSize);
-    dispatch({ type: 'resize', rows: newRows, cols: newCols });
+    dispatch({ type: 'resize', rows: newRows, cols: newCols, fillTileId: modeConfig.clearTile });
     setIsResizeModalOpen(false);
+  };
+
+  // Switching mode starts a blank map of the mode's size (one undo step)
+  const handleConfirmMode = (newMode: MapMode) => {
+    const config = MODE_CONFIG[newMode];
+    dispatch({ type: 'replace', grid: createInitialGrid(config.rows, config.cols, config.clearTile) });
+    setTileSize(config.tileSize);
+    setMode(newMode);
+    setSelectedTileId(config.clearTile);
+    setBrushRotation(0);
+    setPendingMode(null);
   };
 
   const handleExportGrid = () => {
@@ -277,6 +335,7 @@ export default function App() {
           rows: grid.length,
           cols: grid[0]?.length || 0,
           tileSize: tileSize,
+          mode,
           grid: grid
       };
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
@@ -306,6 +365,8 @@ export default function App() {
                   }
 
                   dispatch({ type: 'load', grid: loadedGrid });
+                  // Files from before modes existed may hold any tile: open them in Custom mode
+                  setMode(isWrapped && isMapMode(data.mode) ? data.mode : DEFAULT_MODE);
                   if (isWrapped && typeof data.tileSize === 'number' && data.tileSize > 0) {
                       setTileSize(data.tileSize);
                   }
@@ -410,6 +471,31 @@ export default function App() {
           onClose={() => setIsHelpModalOpen(false)}
         />
 
+        <VendorModal
+          isOpen={isVendorModalOpen}
+          currentMode={mode}
+          hasWork={grid.some(row => row.some(cell => cell.tileId !== modeConfig.clearTile))}
+          onChoose={(m) => {
+            setIsVendorModalOpen(false);
+            if (m === mode) return;
+            // Custom keeps the map; the other vendors start a blank map of their size
+            if (MODE_CONFIG[m].resetsMap) handleConfirmMode(m);
+            else setMode(m);
+          }}
+          onClose={() => setIsVendorModalOpen(false)}
+        />
+
+        <ChangelogModal
+          isOpen={isChangelogOpen}
+          onClose={() => setIsChangelogOpen(false)}
+        />
+
+        <ModeModal
+          targetMode={pendingMode}
+          onConfirm={handleConfirmMode}
+          onCancel={() => setPendingMode(null)}
+        />
+
         {/* Backdrop behind a slide-in panel */}
         {panelOpen && (
             <div className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden" onClick={closePanel} aria-hidden="true" />
@@ -429,15 +515,31 @@ export default function App() {
                     setSelectedTileId(id);
                     if (paletteIsDrawer) closePanel();
                 }}
+                mode={mode}
+                onRequestMode={(m) => {
+                    if (m === mode) return;
+                    // Custom only unlocks every tile: switch at once, keeping the map
+                    if (!MODE_CONFIG[m].resetsMap) {
+                        setMode(m);
+                        return;
+                    }
+                    // One dialog at a time: the palette panel closes on phones
+                    if (paletteIsDrawer) closePanel();
+                    setPendingMode(m);
+                }}
+                onShowChangelog={() => {
+                    if (paletteIsDrawer) closePanel();
+                    setIsChangelogOpen(true);
+                }}
                 onClose={paletteIsDrawer ? closePanel : undefined}
             />
         </div>
 
         {/* Center: Map Area - Flexible grow */}
         <div className="flex-1 h-full relative flex flex-col min-w-0">
-            {/* Header / Top Bar */}
-            <div className="h-14 md:h-16 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between gap-2 px-2 md:px-3 lg:px-6 backdrop-blur-xs z-10">
-                <div className="flex items-center gap-2 lg:gap-4 min-w-0 flex-1 lg:flex-none">
+            {/* Header / Top Bar. When the actions do not fit next to the map name they wrap onto a second row */}
+            <div className="min-h-14 md:min-h-16 border-b border-slate-800 bg-slate-900/50 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-2 md:px-3 lg:px-6 py-2 backdrop-blur-xs z-10">
+                <div className="flex items-center gap-2 lg:gap-4 min-w-36 flex-1 lg:flex-none">
                     <button
                         onClick={() => setMobilePanel('palette')}
                         className="md:hidden h-10 px-3 flex items-center gap-1.5 shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 text-xs font-medium transition-colors"
@@ -448,22 +550,8 @@ export default function App() {
                         Tiles
                     </button>
 
-                    <h1 className="text-xl font-bold text-white flex items-center gap-2 shrink-0">
-                        <span className="w-3 h-3 rounded-full bg-brand-500 animate-pulse hidden md:block" aria-hidden="true"></span>
-                        <span className="sr-only lg:not-sr-only">TileMap Architect</span>
-                        <a
-                            href="https://github.com/luxar/Grid_Map_Tile_Generator/blob/main/CHANGELOG.md"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hidden lg:inline text-[11px] font-mono font-normal text-slate-500 hover:text-brand-300 transition-colors"
-                            title="What's new (changelog)"
-                            aria-label={`Version ${__APP_VERSION__}, what's new`}
-                        >
-                            v{__APP_VERSION__}
-                        </a>
-                    </h1>
-                    
-                    <div className="h-6 w-px bg-slate-800 hidden lg:block"></div>
+                    {/* The visible app name and version are at the top of the tile palette */}
+                    <h1 className="sr-only">TileMap Architect</h1>
                     
                     <div className="flex items-center gap-2 group min-w-0 flex-1 lg:flex-none">
                         <input 
@@ -481,45 +569,19 @@ export default function App() {
                     </div>
                 </div>
                 
-                <div className="flex items-center gap-1.5 lg:gap-4 shrink-0">
-                    <div className="text-sm text-slate-400 hidden lg:block">
+                <div className="flex flex-wrap items-center gap-1.5 lg:gap-x-4 lg:gap-y-1.5 min-w-0">
+                    <div className="text-sm text-slate-400 whitespace-nowrap hidden lg:block">
                         {grid[0]?.length}x{grid.length} Grid <span className="text-slate-600 mx-1">|</span> {totalWidthInches}" x {totalHeightInches}" <span className="text-slate-600 mx-1">/</span> {totalWidthCm}cm x {totalHeightCm}cm
                     </div>
-                    <div className="h-6 w-px bg-slate-800 mx-2 hidden lg:block"></div>
-                    
+
                     <div className="hidden md:block">{elevationField('elevation-select')}</div>
 
-                    <div className="h-6 w-px bg-slate-800 mx-2 hidden lg:block"></div>
 
-                    <div className="flex items-center gap-1">
-                        {[
-                            { label: 'Undo', onClick: handleUndo, count: past.length, keys: 'Ctrl+Z', icon: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11' },
-                            { label: 'Redo', onClick: handleRedo, count: future.length, keys: 'Ctrl+Y', icon: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13' },
-                        ].map(b => (
-                            <button
-                                key={b.label}
-                                onClick={b.onClick}
-                                disabled={b.count === 0}
-                                aria-label={b.label}
-                                aria-keyshortcuts={b.keys === 'Ctrl+Z' ? 'Control+Z' : 'Control+Y'}
-                                className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg transition-colors border text-xs font-medium ${
-                                    b.count > 0
-                                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border-slate-700 cursor-pointer shadow-xs'
-                                        : 'bg-slate-850 text-slate-600 border-slate-800/80 cursor-not-allowed opacity-50'
-                                }`}
-                                title={b.count > 0 ? `${b.label} (${b.keys}) - ${b.count} step${b.count === 1 ? '' : 's'} available` : `Nothing to ${b.label.toLowerCase()} (${b.keys})`}
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 pointer-coarse:h-4 pointer-coarse:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                    <path d={b.icon} />
-                                </svg>
-                                <span className="hidden lg:inline" aria-hidden="true">{b.label}</span>
-                            </button>
-                        ))}
-                    </div>
-
+                    {/* Kept together so they wrap as one group */}
+                    <div className="hidden lg:flex items-center gap-2">
                     <button 
                         onClick={() => setIsResizeModalOpen(true)}
-                        className="hidden lg:flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors border border-slate-700 text-xs font-medium"
+                        className="flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition-colors border border-slate-700 text-xs font-medium"
                     >
                         {iconPath(ICON_RESIZE)}
                         Resize Map
@@ -527,8 +589,8 @@ export default function App() {
 
                     <button 
                         onClick={handleReset}
-                        className="hidden lg:flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-rose-950/30 hover:bg-rose-900/40 text-rose-400 rounded-lg transition-colors border border-rose-900/30 text-xs font-medium"
-                        title="Set all tiles to Sidewalk (asks for confirmation, can be undone)"
+                        className="flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-rose-950/30 hover:bg-rose-900/40 text-rose-400 rounded-lg transition-colors border border-rose-900/30 text-xs font-medium"
+                        title={`Set all tiles to ${clearTileLabel} (asks for confirmation, can be undone)`}
                     >
                         {iconPath(ICON_CLEAR)}
                         Clear Map
@@ -536,12 +598,13 @@ export default function App() {
 
                     <button 
                         onClick={() => setIsHelpModalOpen(true)}
-                        className="hidden lg:flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-indigo-950/30 hover:bg-indigo-900/40 text-indigo-400 rounded-lg transition-colors border border-indigo-900/30 text-xs font-medium"
+                        className="flex items-center gap-2 px-3 py-1.5 pointer-coarse:min-h-10 bg-indigo-950/30 hover:bg-indigo-900/40 text-indigo-400 rounded-lg transition-colors border border-indigo-900/30 text-xs font-medium"
                         title="How to use"
                     >
                         {iconPath(ICON_HELP)}
                         Help
                     </button>
+                    </div>
 
                     {/* Phones and tablets: open the report panel, with the number of missing tiles */}
                     <button
@@ -575,14 +638,9 @@ export default function App() {
                         <button onClick={() => setIsHelpModalOpen(true)} className={`${menuItem} text-indigo-300 hover:bg-indigo-950/40`}>
                             {iconPath(ICON_HELP, 'h-4 w-4')} Help
                         </button>
-                        <a
-                            href="https://github.com/luxar/Grid_Map_Tile_Generator/blob/main/CHANGELOG.md"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 pt-1 text-[11px] font-mono text-slate-500 hover:text-brand-300"
-                        >
+                        <button onClick={() => setIsChangelogOpen(true)} className="px-3 pt-1 text-left text-[11px] font-mono text-slate-500 hover:text-brand-300">
                             Version {__APP_VERSION__}, what's new
-                        </a>
+                        </button>
                     </OverflowMenu>
                 </div>
             </div>
@@ -590,6 +648,31 @@ export default function App() {
             {/* Tool strip */}
             <div className="min-h-12 border-b border-slate-800 bg-slate-900/30 flex items-center gap-3 px-2 md:px-4 py-1 overflow-x-auto">
                 <Toolbar tool={tool} onSelectTool={setTool} brush={brush} onRotateBrush={rotateBrush} />
+                    <div className="flex items-center gap-1 shrink-0">
+                        {[
+                            { label: 'Undo', onClick: handleUndo, count: past.length, keys: 'Ctrl+Z', icon: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11' },
+                            { label: 'Redo', onClick: handleRedo, count: future.length, keys: 'Ctrl+Y', icon: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13' },
+                        ].map(b => (
+                            <button
+                                key={b.label}
+                                onClick={b.onClick}
+                                disabled={b.count === 0}
+                                aria-label={b.label}
+                                aria-keyshortcuts={b.keys === 'Ctrl+Z' ? 'Control+Z' : 'Control+Y'}
+                                className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 pointer-coarse:min-w-10 pointer-coarse:min-h-10 rounded-lg transition-colors border text-xs font-medium ${
+                                    b.count > 0
+                                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 border-slate-700 cursor-pointer shadow-xs'
+                                        : 'bg-slate-850 text-slate-600 border-slate-800/80 cursor-not-allowed opacity-50'
+                                }`}
+                                title={b.count > 0 ? `${b.label} (${b.keys}) - ${b.count} step${b.count === 1 ? '' : 's'} available` : `Nothing to ${b.label.toLowerCase()} (${b.keys})`}
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 pointer-coarse:h-4 pointer-coarse:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d={b.icon} />
+                                </svg>
+                                <span className="hidden lg:inline" aria-hidden="true">{b.label}</span>
+                            </button>
+                        ))}
+                    </div>
                 <span className="text-[11px] text-slate-500 whitespace-nowrap hidden pointer-fine:xl:block">
                     Alt+click picks a tile · Space+drag or middle mouse pans · Ctrl+wheel zooms
                 </span>
@@ -627,12 +710,34 @@ export default function App() {
             {...drawerProps(reportOpen, reportIsDrawer, 'report-panel-title')}
             className={`fixed inset-y-0 right-0 z-40 w-[90vw] max-w-96 transition-[translate,visibility] duration-200 ${
                 reportOpen ? 'translate-x-0' : 'translate-x-full invisible'
-            } lg:visible lg:static lg:z-20 lg:w-96 lg:max-w-none lg:translate-x-0 lg:transition-none h-full shrink-0 shadow-xl`}
+            } lg:visible lg:static lg:z-20 ${reportHidden ? 'lg:w-12' : 'lg:w-96'} lg:max-w-none lg:translate-x-0 lg:transition-none h-full shrink-0 shadow-xl`}
         >
+            {reportHidden ? (
+                <button
+                    id="report-expand"
+                    onClick={() => toggleReport(false)}
+                    className="w-full h-full flex flex-col items-center gap-3 py-3 bg-slate-900 border-l border-slate-800 text-slate-400 hover:text-brand-300 hover:bg-slate-850 transition-colors"
+                    aria-expanded={false}
+                    aria-label={`Show the bill of materials and collection, ${missingCount} tile${missingCount === 1 ? '' : 's'} missing`}
+                    title="Show the bill of materials and collection"
+                >
+                    {iconPath('M11 19l-7-7 7-7m8 14l-7-7 7-7', 'h-4 w-4')}
+                    {missingCount > 0 && (
+                        <span className="min-w-6 h-6 px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-bold" aria-hidden="true">
+                            {missingCount > 99 ? '99+' : missingCount}
+                        </span>
+                    )}
+                    <span className="[writing-mode:vertical-rl] rotate-180 text-xs font-bold tracking-wide whitespace-nowrap" aria-hidden="true">
+                        Bill of Materials · My Collection
+                    </span>
+                </button>
+            ) : (
+            <>
             <span id="report-panel-title" className="sr-only">Report</span>
             <ReportPanel 
                 grid={grid} 
                 inventory={inventory}
+                mode={mode}
                 onUpdateInventory={handleUpdateInventory}
                 onExportGrid={handleExportGrid}
                 onImportGrid={handleImportGrid}
@@ -642,7 +747,10 @@ export default function App() {
                 onExportPdf={() => runExport('pdf')}
                 onShareLink={handleShareLink}
                 onClose={reportIsDrawer ? closePanel : undefined}
+                onCollapse={isDesktop ? () => toggleReport(true) : undefined}
             />
+            </>
+            )}
         </div>
 
     </div>

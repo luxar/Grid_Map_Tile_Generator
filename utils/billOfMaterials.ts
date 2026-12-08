@@ -1,5 +1,6 @@
 import { GridState, TileDefinition } from '../types';
 import { TILES } from '../constants';
+import { compareTileGroups } from './tileGroups';
 
 // Tiles that are never counted or shown in the collection:
 // 'none' is an empty cell; the aux tiles are filler cells of the multi-cell (Lava) Channel Long L.
@@ -47,8 +48,8 @@ export const countMissingTiles = (counts: Map<string, number>, inventory: Record
   return missing;
 };
 
-/** Tiles with a required count, sorted by category then label. */
+/** Tiles with a required count, sorted by set, then category, then label. */
 export const getUsedTiles = (counts: Map<string, number>): TileDefinition[] =>
   TILES.filter(t => (counts.get(t.id) || 0) > 0).sort((a, b) =>
-    a.category !== b.category ? a.category.localeCompare(b.category) : a.label.localeCompare(b.label)
+    compareTileGroups(a, b) || a.label.localeCompare(b.label)
   );

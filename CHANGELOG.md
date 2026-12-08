@@ -10,6 +10,36 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Added
+- New **Civitas** tile set with **Tile I**, **Tile T** and **Tile X**: a sidewalk-coloured tile with
+  a dark band and a white dashed centre line.
+- Civitas **Sunken Plaza** tile: an octagonal walled plaza with a ramp out to one corner and
+  stairs on two sides.
+- **Vendor** selector above the tile palette: **Custom** (every tile), **Fabricators** (4" tiles,
+  15 × 12 grid) and **Civitas** (12" tiles, 6 × 5 grid). A vendor shows only its tiles in the palette
+  and in My Collection, and sets the tile Clear Map fills the map with (Sidewalk, or Tile X in
+  Civitas). Switching to Fabricators or Civitas asks first, starts a blank map of the vendor's size,
+  and can be undone with Ctrl+Z. Switching to Custom keeps the map as it is and only unlocks every
+  tile. The vendor is saved with the map and in exported grid files.
+- When the app opens it asks which vendor you are designing for. Picking the vendor of the open
+  map (or Custom) keeps it; closing the dialog keeps everything as it was.
+
+### Changed
+- The tile palette is grouped into sets: **Fabricators** (all the previous categories) and
+  **Civitas**. The bill of materials, My Collection and the PDF also group tiles by set.
+- Clicking a placed tile to rotate it also turns the brush to that angle, so the next tile you
+  place has the same rotation.
+- The app name and version moved from the top bar to the top of the tile palette, leaving more
+  room in the top bar.
+- On wide screens the Bill of Materials / My Collection column can be collapsed to a narrow strip
+  (»» button) to give the map more room. The strip shows the missing tile count; click it to open
+  the column again. The choice is remembered.
+- The top bar no longer cuts off its buttons when the window is narrow: the grid size, elevation,
+  Resize, Clear and Help move to a second row under the map name.
+- Undo and Redo moved from the top bar to the tool strip, next to the tools.
+- **Changelog** button under the app name: shows what changed in each version inside the app,
+  with a link to the project on GitHub.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

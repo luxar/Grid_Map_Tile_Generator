@@ -23,7 +23,8 @@ with the tiles the user already owns, so they print only what is missing.
   `tilemap_inventory` the collection), JSON export and import of grids and inventory, and share links
   (`#map=...`). Keep all of these backward compatible: users keep old files and links. New fields must be
   optional, missing fields must get defaults, and the share format is versioned (`v`). Add a new
-  version instead of changing v1.
+  version instead of changing v1. The map's `mode` is such an optional field (autosave and grid
+  JSON); data without it, and share links (v1 has no mode), open in Custom mode.
 - Heavy, rarely used code (PDF and PNG export, `jspdf`, `react-dom/server`) is loaded with dynamic
   `import()` so it stays out of the initial bundle. Keep it that way.
 
@@ -64,14 +65,19 @@ Everything sits at the repo root. There is no `src/` folder.
 | `favicon.svg` | Favicon (bundled by Vite) |
 | `public/og-image.png` | Link preview image (1200×630), copied to `dist/` unchanged |
 | `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
-| `types.ts` | `TileCategory`, `TileDefinition`, `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
-| `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
+| `types.ts` | `TileSet` (Fabricators, Civitas), `MapMode` (Custom, Fabricators, Civitas), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
+| `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `CATEGORY_SET` (category → set), `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
+| `utils/tileGroups.ts` | Group tiles by set and category (palette tabs, report, collection, PDF) |
+| `utils/mapModes.ts` | `MODE_CONFIG` per mode: sets shown, `resetsMap` (Custom does not: it only shows every tile), clear tile, grid size and tile size on switch; `tilesForMode`, `isMapMode` |
 | `components/MapGrid.tsx` | Renders the grid; pointer input (mouse, pen, touch) by coordinates, cursor preview, rectangle drag, zoom and pan (pinch on touch) |
 | `components/Toolbar.tsx` | Tool buttons (`TOOLS`, `TOOL_KEYS` shortcuts) and the brush preview with rotation |
-| `components/TilePalette.tsx` | Tile picker grouped by category |
+| `components/TilePalette.tsx` | Mode dropdown and tile picker grouped by set and category (only the mode's sets) |
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
-| `components/ResizeModal.tsx`, `HelpModal.tsx` | Modals |
+| `components/ResizeModal.tsx`, `HelpModal.tsx`, `ModeModal.tsx` | Modals (`ModeModal` confirms a mode switch) |
+| `components/VendorModal.tsx` | "Which vendor?" dialog shown on every page load (not for `#map=` links) |
+| `components/ChangelogModal.tsx` | In-app "What's new": loads `CHANGELOG.md?raw` on demand and renders it |
+| `utils/changelog.ts` | Parse `CHANGELOG.md` (versions, groups, items, inline bold/code/links) |
 | `components/OverflowMenu.tsx` | "⋯" menu for the header actions on phones and tablets |
 | `utils/billOfMaterials.ts` | Pieces needed per tile, composite and ignored tiles, missing counts |
 | `utils/exportMap.tsx` | PNG and printable PDF export (map drawn on a canvas; PDF with jsPDF). Loaded on demand |
@@ -88,7 +94,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `utils/download.ts` | `downloadBlob`, `safeFileName` |
 | `.github/workflows/deploy.yml` | Lint, test, build and deploy to GitHub Pages on every push to `main` |
 | `.github/workflows/release.yml` | Creates a GitHub Release when a `vX.Y.Z` tag is pushed |
-| `CHANGELOG.md` | User-facing change history, one section per version |
+| `CHANGELOG.md` | User-facing change history, one section per version; shown in the app by the Changelog button |
 | `globals.d.ts` | Type of `__APP_VERSION__` |
 
 ## Adding a new tile (most common task)
@@ -97,13 +103,16 @@ Everything sits at the repo root. There is no `src/` folder.
    a `category`, `bgColor`, `fgColor` and an `iconType`.
 2. If the tile needs new artwork, add a case for the new `iconType` in `components/TileIcon.tsx`. Draw it
    for rotation 0; rotation is applied by the grid. Reuse an existing `iconType` when the shape matches,
-   as the lava channels do with the channel icons.
-3. Add a new `TileCategory` in `types.ts` only for a genuinely new family. The palette and report group
-   tiles by category.
+   as the lava channels do with the channel icons and the Civitas Tiles with the road icons
+   (`lineColor` sets the colour of the dashed centre line; it defaults to `bgColor`).
+3. Add a new `TileCategory` in `types.ts` only for a genuinely new family, and assign it to a
+   `TileSet` in `CATEGORY_SET` (`constants.ts`). The palette, report and PDF group tiles by set
+   (Fabricators, Civitas) and then by category. A new maker or range gets a new `TileSet`.
+   Category names are display text only; saved data stores tile ids, never categories.
 4. **Never rename or remove an existing tile `id`.** Saved grids and inventories reference ids, so a
    renamed id breaks users' files. To retire a tile, keep its id and handle it gracefully.
-5. Tile labels should follow the names used in the Fabricator's Lair sets, so users can match them to
-   their STL files.
+5. Tile labels should follow the names used in the maker's sets (Fabricator's Lair, Civitas), so
+   users can match them to their STL files.
 
 ## Composite and virtual tiles (bill of materials rules)
 
@@ -132,6 +141,9 @@ Some palette tiles are not a single printed piece. The report must count the phy
   undo snapshots stay cheap and the memoised cells in `MapGrid` skip re-rendering.
 - One user action is one undo step. A drag is wrapped in `strokeStart` / `strokeEnd`; a single
   `apply` outside a stroke (fill, rectangle) is its own step. Reset and resize can be undone too.
+- Clear Map (`reset`) and new cells from `resize` use the mode's `clearTile` (Sidewalk, or Tile X in
+  Civitas mode). A mode switch is a `replace`: a blank grid of the mode's size as one undo step;
+  undo restores the grid but not the mode or tile size. `load` (import, share link) clears history.
 - The eraser sets cells to `none`, which the bill of materials ignores.
 - Single-letter shortcuts are listed in `TOOLS` (`components/Toolbar.tsx`); `R` rotates the brush,
   `+` `-` `0` zoom, Space pans. Check new shortcuts against these and use `isTypingTarget`.
@@ -145,7 +157,8 @@ Some palette tiles are not a single printed piece. The report must count the phy
 
 - The app works on phones and tablets. Layout: below `md` (768 px) the palette and the report are
   slide-in panels; from `md` to `lg` (1024 px) only the report is; from `lg` it is the
-  three-column desktop layout, which must not change. Below `lg` Resize, Clear and Help are in
+  three-column desktop layout, which must not change (except that the report column can be
+  collapsed to a narrow strip; the choice is kept in `localStorage` `tilemap_report_collapsed`). Below `lg` Resize, Clear and Help are in
   the `OverflowMenu`. `App.tsx` renders each panel once and switches its classes; when a panel is a
   slide-in it is a dialog (`useDialog`) and global shortcuts are off.
 - The map uses **Pointer Events** only (no mouse or touch events). One finger uses the active tool;

@@ -31,13 +31,18 @@ export type MapAction =
   | { type: 'apply'; changes: CellChange[] }
   | { type: 'undo' }
   | { type: 'redo' }
-  | { type: 'reset' }
-  | { type: 'resize'; rows: number; cols: number }
+  /** Sets every cell to `tileId` (default: Sidewalk). */
+  | { type: 'reset'; tileId?: string }
+  /** New cells get `fillTileId` (default: Sidewalk). */
+  | { type: 'resize'; rows: number; cols: number; fillTileId?: string }
+  /** Replaces the whole grid as one undo step (a mode switch). */
+  | { type: 'replace'; grid: GridState }
+  /** Opens another map: the undo history starts again. */
   | { type: 'load'; grid: GridState };
 
-export const createInitialGrid = (rows: number, cols: number): GridState =>
+export const createInitialGrid = (rows: number, cols: number, tileId: string = DEFAULT_TILE): GridState =>
   Array.from({ length: rows }, () =>
-    Array.from({ length: cols }, () => ({ tileId: DEFAULT_TILE, rotation: 0, height: 0 }))
+    Array.from({ length: cols }, () => ({ tileId, rotation: 0, height: 0 }))
   );
 
 export const createMapState = (grid: GridState): MapState => ({ grid, past: [], future: [], strokeBase: null });
@@ -95,7 +100,7 @@ export const mapReducer = (state: MapState, action: MapAction): MapState => {
     }
 
     case 'reset': {
-      const cleared: CellData = { tileId: DEFAULT_TILE, rotation: 0, height: 0 };
+      const cleared: CellData = { tileId: action.tileId ?? DEFAULT_TILE, rotation: 0, height: 0 };
       const changes = state.grid.flatMap((r, row) => r.map((_, col) => ({ row, col, cell: cleared })));
       return commit(state, applyChanges(state.grid, changes));
     }
@@ -104,11 +109,15 @@ export const mapReducer = (state: MapState, action: MapAction): MapState => {
       if (action.rows === state.grid.length && action.cols === (state.grid[0]?.length || 0)) return state;
       const grid: GridState = Array.from({ length: action.rows }, (_, r) =>
         Array.from({ length: action.cols }, (_, c) =>
-          state.grid[r]?.[c] ?? { tileId: DEFAULT_TILE, rotation: 0, height: 0 }
+          state.grid[r]?.[c] ?? { tileId: action.fillTileId ?? DEFAULT_TILE, rotation: 0, height: 0 }
         )
       );
       return commit(state, grid);
     }
+
+    case 'replace':
+      if (state.strokeBase) return state;
+      return commit(state, action.grid);
 
     case 'load':
       return createMapState(action.grid);

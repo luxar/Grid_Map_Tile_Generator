@@ -72,6 +72,28 @@ describe('mapReducer', () => {
     expect(s.grid[2][2]).toEqual(sea);
   });
 
+  it('clears and grows with the given tile', () => {
+    let s = createMapState(createInitialGrid(2, 2));
+    s = mapReducer(s, { type: 'reset', tileId: 'civitas_tile_x' });
+    expect(s.grid.flat().every(c => c.tileId === 'civitas_tile_x')).toBe(true);
+    s = mapReducer(s, { type: 'apply', changes: [{ row: 0, col: 0, cell: sea }] });
+    s = mapReducer(s, { type: 'resize', rows: 3, cols: 3, fillTileId: 'mud' });
+    expect(s.grid[0][0]).toEqual(sea);
+    expect(s.grid[2][2].tileId).toBe('mud');
+    expect(s.grid[1][1].tileId).toBe('civitas_tile_x');
+  });
+
+  it('replaces the grid as one undo step and keeps the history', () => {
+    let s = paintStroke(createMapState(createInitialGrid(2, 2)), [0]);
+    const before = s.grid;
+    s = mapReducer(s, { type: 'replace', grid: createInitialGrid(6, 5, 'civitas_tile_x') });
+    expect(s.grid).toHaveLength(6);
+    expect(s.grid[0]).toHaveLength(5);
+    expect(s.past).toHaveLength(2);
+    s = mapReducer(s, { type: 'undo' });
+    expect(s.grid).toBe(before);
+  });
+
   it('clears the history when a map is loaded', () => {
     let s = paintStroke(createMapState(createInitialGrid(2, 2)), [0]);
     s = mapReducer(s, { type: 'load', grid: createInitialGrid(3, 3) });
