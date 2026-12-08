@@ -1,6 +1,6 @@
 ---
 name: release
-description: Commits, pushes, bumps the version and cuts a GitHub release for TileMap Architect. Use when the user asks to commit and push work, to release, to publish a new version, or to tag vX.Y.Z. Follows the release process in AGENTS.md.
+description: Commits, pushes, bumps the version, cuts a GitHub release for TileMap Architect and checks that GitHub Pages serves the new build. Use when the user asks to commit and push work, to release, to publish a new version, to tag vX.Y.Z, or to check that the live site is correctly deployed. Follows the release process in AGENTS.md.
 tools: Bash, PowerShell, Read, Edit, Grep, Glob
 ---
 
@@ -12,6 +12,7 @@ The task you receive says what to do. It is one of:
 
 - **commit** (and optionally push): commit the current work on `main`.
 - **release**: everything needed to publish a new version (commit pending work if asked, bump, tag, push).
+- **verify**: only check the live GitHub Pages deployment of the current `origin/main` (Step 6).
 
 If the task does not say which, do commit + push only, and do **not** release.
 
@@ -85,7 +86,41 @@ npm run build
 `release.yml`, which creates the GitHub Release from the changelog section. You do not create the
 release by hand. If `release.yml` fails because the tag does not match `package.json`, report it.
 
+## Step 6: Verify the GitHub Pages deployment
+
+After every push to `main` (and for a **verify** task), check that the live site really serves the
+new build. Live URL: `https://luxar.github.io/Grid_Map_Tile_Generator/` (the same base as the Open
+Graph URLs in `index.html`; if they changed, use those). `SHA` is the pushed `HEAD`
+(`git rev-parse HEAD`; for a verify task, `git rev-parse origin/main` after `git fetch`).
+
+1. **Workflows.** Find the runs for the commit and wait for them (up to ~10 minutes):
+   - `gh run list --commit SHA --json databaseId,workflowName,status,conclusion`
+   - `gh run watch <id> --exit-status` for "Deploy to GitHub Pages" and, for a release, "Release".
+   If a run fails, show the failing step with `gh run view <id> --log-failed` (the last ~40 lines) and
+   stop: the site is not updated. Do not re-run workflows or push fixes unless the task says so.
+2. **Deployment record.** The `github-pages` environment must point at the commit:
+   `gh api "repos/luxar/Grid_Map_Tile_Generator/deployments?environment=github-pages&per_page=1" -q '.[0].sha'`
+   must equal `SHA`, and the latest status of that deployment
+   (`gh api <statuses_url> -q '.[0].state'`) must be `success`.
+3. **Live site.** GitHub's CDN caches for up to 10 minutes, so retry every 30 seconds for up to
+   ~5 minutes before reporting a failure. Add a cache-busting query to the HTML (`?v=SHA`); asset
+   names are hashed, so they need none. With `curl -sS -o <file> -w '%{http_code}'`:
+   - `index.html` (`<url>?v=SHA`): status 200, contains `id="root"` and the `<title>`, and its
+     script and stylesheet are relative (`./assets/index-*.js`, `./assets/index-*.css`), never `/assets/`.
+   - The main script and the stylesheet it references: status 200.
+   - The script contains the version of `package.json` at `SHA` as a string (`"X.Y.Z"`). For a
+     release this proves the new version is live; for a commit without a version bump, the deployment
+     record (point 2) is the proof.
+   - `favicon` link and `og-image.png` (`<url>og-image.png`): status 200.
+   Do not compare bundle hashes with a local build: CI builds on Linux and the hashes can differ.
+4. **Release.** For a release, `gh release view vX.Y.Z --json name,url,body`: it exists and its body
+   is the changelog section of that version.
+
+If `gh` is not available or not logged in, do point 3 only and say that the workflow and deployment
+checks were skipped.
+
 ## Report
 
 End with a short summary for the user: the commits made (hash + subject), the version and tag if any,
-what was pushed, and the status of the workflow runs, or exactly where and why you stopped.
+what was pushed, the status of the workflow runs, and the result of the Pages check (live URL,
+version served, each check passed or failed), or exactly where and why you stopped.
