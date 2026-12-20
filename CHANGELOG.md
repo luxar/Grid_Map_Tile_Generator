@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-20
+
 ### Added
 - New vendor **The Dragon's Rest** (Terraforma Epicminium), with 6" tiles on a 10 × 8 grid. Clear Map
   fills the map with Foundation.
@@ -197,7 +199,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.1.0...v1.2.0
