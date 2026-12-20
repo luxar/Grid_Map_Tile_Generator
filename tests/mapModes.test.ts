@@ -32,6 +32,15 @@ describe('map modes', () => {
     expect(MODE_CONFIG[MapMode.CIVITAS]).toMatchObject({ clearTile: 'civitas_tile_x', cols: 6, rows: 5, tileSize: 12 });
   });
 
+  it("uses 6\" Dragon's Rest tiles on a 10 x 8 grid cleared with Foundation", () => {
+    expect(MODE_CONFIG[MapMode.DRAGONS_REST]).toMatchObject({
+      resetsMap: true, clearTile: 'dragons_foundation', cols: 10, rows: 8, tileSize: 6,
+    });
+    const tiles = tilesForMode(TILES, MapMode.DRAGONS_REST);
+    expect(tiles).toHaveLength(18);
+    expect(tiles.every(t => t.id.startsWith('dragons_'))).toBe(true);
+  });
+
   it('clears with a tile the mode shows', () => {
     for (const mode of MAP_MODES) {
       const tile = TILE_MAP[MODE_CONFIG[mode].clearTile];

@@ -1,5 +1,6 @@
 import React from 'react';
 import { TileDefinition } from '../types';
+import { renderDragonsRestGraphic } from './DragonsRestArt';
 
 interface TileIconProps {
   tile: TileDefinition;
@@ -102,6 +103,7 @@ const crustPatches = (band: Band): string =>
     .join(' ');
 
 export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
+  if (tile.iconType.startsWith('dragons_')) return renderDragonsRestGraphic(tile);
   const { bgColor, fgColor, lineColor = bgColor } = tile;
   const wide = tile.iconType.startsWith('wide_');
   const iconType = wide ? tile.iconType.slice('wide_'.length) : tile.iconType;

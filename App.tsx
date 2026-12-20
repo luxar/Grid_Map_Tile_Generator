@@ -464,6 +464,7 @@ export default function App() {
           currentRows={grid.length}
           currentCols={grid[0]?.length || 0}
           currentTileSize={tileSize}
+          legacy={{ ...MODE_CONFIG[mode], vendor: mode }}
         />
 
         <HelpModal 

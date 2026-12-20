@@ -86,7 +86,7 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
 
       {/* Set Tabs (super sections), only when the mode shows more than one set */}
       {sets.length > 1 && (
-      <div className="flex p-2 gap-1 border-b border-slate-800" role="group" aria-label="Tile sets">
+      <div className="flex flex-wrap p-2 gap-1 border-b border-slate-800" role="group" aria-label="Tile sets">
         {sets.map((set) => (
           <button
             key={set}

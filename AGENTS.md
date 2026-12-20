@@ -65,7 +65,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `favicon.svg` | Favicon (bundled by Vite) |
 | `public/og-image.png` | Link preview image (1200×630), copied to `dist/` unchanged |
 | `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
-| `types.ts` | `TileSet` (Fabricators, Civitas), `MapMode` (Custom, Fabricators, Civitas), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes, `waveColor?` for channel waves, `crackColor?` and `crustColor?` for lava), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
+| `types.ts` | `TileSet` (Fabricators, Civitas, The Dragon's Rest), `MapMode` (the same three plus Custom), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes, `waveColor?` for channel waves, `crackColor?` and `crustColor?` for lava), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
 | `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `CATEGORY_SET` (category → set), `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
 | `utils/tileGroups.ts` | Group tiles by set and category (palette tabs, report, collection, PDF) |
 | `utils/mapModes.ts` | `MODE_CONFIG` per mode: sets shown, `resetsMap` (Custom does not: it only shows every tile), clear tile, grid size and tile size on switch; `tilesForMode`, `isMapMode` |
@@ -73,6 +73,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/Toolbar.tsx` | Tool buttons (`TOOLS`, `TOOL_KEYS` shortcuts) and the brush preview with rotation |
 | `components/TilePalette.tsx` | Mode dropdown and tile picker grouped by set and category (only the mode's sets) |
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
+| `components/DragonsRestArt.tsx` | Artwork of The Dragon's Rest tiles (`dragons_*` icon types; `dragons_45a_*` to `45d_*` are the square shapes cut along a diagonal, the empty half painted black) |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
 | `components/ResizeModal.tsx`, `HelpModal.tsx`, `ModeModal.tsx` | Modals (`ModeModal` confirms a mode switch) |
 | `components/VendorModal.tsx` | "Which vendor?" dialog shown on every page load (not for `#map=` links) |
@@ -91,6 +92,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `utils/useDialog.ts` | Modal behaviour: focus in, Tab trap, Escape, focus back |
 | `tests/` | Vitest unit tests (reducer, tools, bill of materials, data validation, share links) |
 | `eslint.config.js` | ESLint flat config |
+| `utils/mapSizes.ts` | Resize presets: `LEGION_IMPERIALIS_PRESETS` (table sizes in feet), `gridForTable`, `MAX_GRID_CELLS` |
 | `utils/download.ts` | `downloadBlob`, `safeFileName` |
 | `.github/workflows/deploy.yml` | Lint, test, build and deploy to GitHub Pages on every push to `main` |
 | `.github/workflows/release.yml` | Creates a GitHub Release when a `vX.Y.Z` tag is pushed |
@@ -107,11 +109,11 @@ Everything sits at the repo root. There is no `src/` folder.
    (`lineColor` sets the colour of the dashed centre line; it defaults to `bgColor`).
 3. Add a new `TileCategory` in `types.ts` only for a genuinely new family, and assign it to a
    `TileSet` in `CATEGORY_SET` (`constants.ts`). The palette, report and PDF group tiles by set
-   (Fabricators, Civitas) and then by category. A new maker or range gets a new `TileSet`.
+   (Fabricators, Civitas, The Dragon's Rest) and then by category. A new maker or range gets a new `TileSet`.
    Category names are display text only; saved data stores tile ids, never categories.
 4. **Never rename or remove an existing tile `id`.** Saved grids and inventories reference ids, so a
    renamed id breaks users' files. To retire a tile, keep its id and handle it gracefully.
-5. Tile labels should follow the names used in the maker's sets (Fabricator's Lair, Civitas), so
+5. Tile labels should follow the names used in the maker's sets (Fabricator's Lair, Civitas, The Dragon's Rest), so
    users can match them to their STL files.
 
 ## Composite and virtual tiles (bill of materials rules)
@@ -141,8 +143,8 @@ Some palette tiles are not a single printed piece. The report must count the phy
   undo snapshots stay cheap and the memoised cells in `MapGrid` skip re-rendering.
 - One user action is one undo step. A drag is wrapped in `strokeStart` / `strokeEnd`; a single
   `apply` outside a stroke (fill, rectangle) is its own step. Reset and resize can be undone too.
-- Clear Map (`reset`) and new cells from `resize` use the mode's `clearTile` (Sidewalk, or Tile X in
-  Civitas mode). A mode switch is a `replace`: a blank grid of the mode's size as one undo step;
+- Clear Map (`reset`) and new cells from `resize` use the mode's `clearTile` (Sidewalk, Tile X in
+  Civitas mode, or Foundation in The Dragon's Rest mode). A mode switch is a `replace`: a blank grid of the mode's size as one undo step;
   undo restores the grid but not the mode or tile size. `load` (import, share link) clears history.
 - The eraser sets cells to `none`, which the bill of materials ignores.
 - Single-letter shortcuts are listed in `TOOLS` (`components/Toolbar.tsx`); `R` rotates the brush,

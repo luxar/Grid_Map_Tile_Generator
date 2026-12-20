@@ -10,6 +10,16 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Added
+- New vendor **The Dragon's Rest** (Terraforma Epicminium), with 6" tiles on a 10 × 8 grid. Clear Map
+  fills the map with Foundation.
+- Its 18 tiles: **Streets** (Corner, Corner Rev, Corner Square, Foundation, Straight), **Water
+  Run-off** (End, Middle, Bridge) and ten **45° Tiles**. There is one tile per shape, not one per
+  numbered variant. A 45° tile fills half a cell and the other half stays empty.
+- **Resize Map** has size presets: **Legacy** (the vendor's usual size) and the Legion Imperialis
+  tables **Vanguard** (3' × 4'), **Battlefront** (6' × 4') and **Warfront** (9' × 4'), filled with tiles
+  of the chosen size.
+
 ## [1.3.1] - 2026-12-08
 
 ### Changed

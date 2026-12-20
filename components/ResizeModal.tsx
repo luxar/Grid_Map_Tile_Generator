@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { gridForTable, LEGION_IMPERIALIS_PRESETS, MAX_GRID_CELLS } from '../utils/mapSizes';
 import { useDialog } from '../utils/useDialog';
 
 interface ResizeModalProps {
@@ -8,6 +9,8 @@ interface ResizeModalProps {
   currentRows: number;
   currentCols: number;
   currentTileSize: number;
+  /** Default size of the open vendor, applied by the Legacy preset. */
+  legacy: { rows: number; cols: number; tileSize: number; vendor: string };
 }
 
 // The dialog is only mounted while open, so each opening starts from the current map size
@@ -19,12 +22,30 @@ const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
   onConfirm,
   currentRows,
   currentCols,
-  currentTileSize
+  currentTileSize,
+  legacy,
 }) => {
   const [rows, setRows] = useState(currentRows);
   const [cols, setCols] = useState(currentCols);
   const [tileSize, setTileSize] = useState(currentTileSize);
   const dialogRef = useDialog<HTMLDivElement>(true, onClose);
+
+  // Presets fill in the fields; nothing changes until Apply Changes
+  const presets = [
+    {
+      name: 'Legacy',
+      detail: `${Number(((legacy.cols * legacy.tileSize) / 12).toFixed(1))}' × ${Number(((legacy.rows * legacy.tileSize) / 12).toFixed(1))}'`,
+      title: `${legacy.vendor} default: ${legacy.cols} × ${legacy.rows} tiles of ${legacy.tileSize}"`,
+      ...legacy,
+    },
+    ...LEGION_IMPERIALIS_PRESETS.map(p => ({
+      name: p.name,
+      detail: `${p.widthFt}' × ${p.heightFt}'`,
+      title: `Legion Imperialis ${p.name}: ${p.widthFt}' × ${p.heightFt}' table, with ${tileSize}" tiles`,
+      tileSize,
+      ...gridForTable(p.widthFt, p.heightFt, tileSize),
+    })),
+  ];
 
   const totalWidth = cols * tileSize;
   const totalHeight = rows * tileSize;
@@ -44,16 +65,41 @@ const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
         </div>
         
         <div className="p-6 space-y-6">
+          <div className="space-y-2">
+            <div id="resize-presets" className="text-sm font-medium text-slate-300">Presets</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-labelledby="resize-presets">
+              {presets.map(p => {
+                const active = p.cols === cols && p.rows === rows && p.tileSize === tileSize;
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    aria-pressed={active}
+                    title={p.title}
+                    onClick={() => { setCols(p.cols); setRows(p.rows); setTileSize(p.tileSize); }}
+                    className={`px-2 py-2 pointer-coarse:py-3 rounded-lg border text-left transition-colors ${
+                    active ? 'border-brand-500 bg-slate-800 text-white' : 'border-slate-700 bg-slate-800/50 text-slate-300 hover:border-slate-500 hover:bg-slate-800'
+                  }`}
+                  >
+                    <span className="block text-sm font-semibold">{p.name}</span>
+                    <span className="block text-xs text-slate-400">{p.detail}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-500">Vanguard, Battlefront and Warfront are Legion Imperialis table sizes, filled with tiles of the size below.</p>
+          </div>
+
           <div className="grid grid-cols-2 gap-6">
             <div className="space-y-2">
               <label htmlFor="resize-cols" className="text-sm font-medium text-slate-300">Width (Columns)</label>
               <input 
                 type="number" 
                 min="1" 
-                max="50"
+                max={MAX_GRID_CELLS}
                 id="resize-cols"
                 value={cols}
-                onChange={(e) => setCols(Math.max(1, Math.min(50, parseInt(e.target.value) || 1)))}
+                onChange={(e) => setCols(Math.max(1, Math.min(MAX_GRID_CELLS, parseInt(e.target.value) || 1)))}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
               />
             </div>
@@ -63,10 +109,10 @@ const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
               <input 
                 type="number" 
                 min="1" 
-                max="50"
+                max={MAX_GRID_CELLS}
                 id="resize-rows"
                 value={rows}
-                onChange={(e) => setRows(Math.max(1, Math.min(50, parseInt(e.target.value) || 1)))}
+                onChange={(e) => setRows(Math.max(1, Math.min(MAX_GRID_CELLS, parseInt(e.target.value) || 1)))}
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-brand-500 focus:outline-hidden focus:ring-1 focus:ring-brand-500/50"
               />
             </div>

@@ -92,6 +92,30 @@ export const TILES: TileDefinition[] = [
   { id: 'civitas_tile_t', label: 'Tile T', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_t' },
   { id: 'civitas_tile_x', label: 'Tile X', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_x' },
   { id: 'civitas_sunken_plaza', label: 'Sunken Plaza', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', iconType: 'civitas_plaza' },
+
+  // The Dragon's Rest (Terraforma Epicminium): roads 1/6 of the tile wide. One tile per shape: the
+  // maker's numbered variants (Corner 01-06...) only differ in details
+  { id: 'dragons_corner', label: 'Corner', category: TileCategory.DRAGONS_STREETS, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_corner' },
+  { id: 'dragons_corner_rev', label: 'Corner Rev', category: TileCategory.DRAGONS_STREETS, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_corner_rev' },
+  { id: 'dragons_corner_square', label: 'Corner Square', category: TileCategory.DRAGONS_STREETS, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_corner_square' },
+  { id: 'dragons_foundation', label: 'Foundation', category: TileCategory.DRAGONS_STREETS, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_foundation' },
+  { id: 'dragons_straight', label: 'Straight', category: TileCategory.DRAGONS_STREETS, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_straight' },
+  { id: 'dragons_water_end', label: 'Water End', category: TileCategory.DRAGONS_WATER, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_water_end' },
+  { id: 'dragons_water_middle', label: 'Water Middle', category: TileCategory.DRAGONS_WATER, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_water_middle' },
+  { id: 'dragons_water_bridge', label: 'Water Bridge', category: TileCategory.DRAGONS_WATER, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_water_bridge' },
+  // 45° tiles fill half a cell. Cuts that are the same shape once rotated are listed once: Corner C and
+  // D are Straight C and B, Corner Rev A is Foundation, Corner Rev C and D are Straight D and A, Water
+  // Middle B and D are A and C
+  { id: 'dragons_45_foundation', label: '45° Foundation', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45a_foundation' },
+  { id: 'dragons_45_corner_a', label: '45° Corner A', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45a_corner' },
+  { id: 'dragons_45_corner_b', label: '45° Corner B', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45b_corner' },
+  { id: 'dragons_45_corner_rev_b', label: '45° Corner Rev B', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45b_corner_rev' },
+  { id: 'dragons_45_straight_a', label: '45° Straight A', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45a_straight' },
+  { id: 'dragons_45_straight_b', label: '45° Straight B', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45b_straight' },
+  { id: 'dragons_45_straight_c', label: '45° Straight C', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45c_straight' },
+  { id: 'dragons_45_straight_d', label: '45° Straight D', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45d_straight' },
+  { id: 'dragons_45_water_middle_a', label: '45° Water Middle A', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45a_water_middle' },
+  { id: 'dragons_45_water_middle_c', label: '45° Water Middle C', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45c_water_middle' },
 ];
 
 /** Set each category belongs to. A new category must be added here (TypeScript enforces it). */
@@ -105,6 +129,9 @@ export const CATEGORY_SET: Record<TileCategory, TileSet> = {
   [TileCategory.TRENCH]: TileSet.FABRICATORS,
   [TileCategory.MUD]: TileSet.FABRICATORS,
   [TileCategory.CIVITAS_TILES]: TileSet.CIVITAS,
+  [TileCategory.DRAGONS_STREETS]: TileSet.DRAGONS_REST,
+  [TileCategory.DRAGONS_WATER]: TileSet.DRAGONS_REST,
+  [TileCategory.DRAGONS_45]: TileSet.DRAGONS_REST,
 };
 
 export const TILE_MAP = TILES.reduce((acc, tile) => {

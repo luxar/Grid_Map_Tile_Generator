@@ -25,7 +25,7 @@ export interface ModeConfig {
 
 export const MODE_CONFIG: Record<MapMode, ModeConfig> = {
   [MapMode.CUSTOM]: {
-    sets: [TileSet.FABRICATORS, TileSet.CIVITAS],
+    sets: [TileSet.FABRICATORS, TileSet.CIVITAS, TileSet.DRAGONS_REST],
     resetsMap: false,
     clearTile: DEFAULT_TILE,
     rows: DEFAULT_ROWS,
@@ -50,6 +50,15 @@ export const MODE_CONFIG: Record<MapMode, ModeConfig> = {
     cols: 6,
     tileSize: 12,
     description: 'Civitas tiles only.',
+  },
+  [MapMode.DRAGONS_REST]: {
+    sets: [TileSet.DRAGONS_REST],
+    resetsMap: true,
+    clearTile: 'dragons_foundation',
+    rows: 8,
+    cols: 10,
+    tileSize: 6,
+    description: "The Dragon's Rest tiles only.",
   },
 };
 

@@ -21,6 +21,7 @@ const PREVIEW_TILES: Record<MapMode, string[]> = {
   [MapMode.CUSTOM]: ['road_t', 'channel_x', 'civitas_sunken_plaza'],
   [MapMode.FABRICATORS]: ['road_t', 'channel_x', 'lava_channel_x'],
   [MapMode.CIVITAS]: ['civitas_tile_t', 'civitas_tile_x', 'civitas_sunken_plaza'],
+  [MapMode.DRAGONS_REST]: ['dragons_corner', 'dragons_straight', 'dragons_water_bridge'],
 };
 
 const details = (mode: MapMode): string[] => {
@@ -73,7 +74,7 @@ const VendorDialog: React.FC<Omit<VendorModalProps, 'isOpen'>> = ({ currentMode,
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Vendors">
+          <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Vendors">
             {MAP_MODES.map(mode => {
               const isCurrent = mode === currentMode;
               const startsBlank = MODE_CONFIG[mode].resetsMap && !isCurrent;
