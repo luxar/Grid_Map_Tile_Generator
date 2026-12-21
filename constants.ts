@@ -49,7 +49,8 @@ export const TILES: TileDefinition[] = [
   { id: 'dock_u', label: 'Dock U', category: TileCategory.WATER, bgColor: '#aaada8', fgColor: '#0369a1', waveColor: '#f8fafc', iconType: 'dock_u' },
   { id: 'dock_2_channel', label: 'Dock to Channel', category: TileCategory.WATER, bgColor: '#aaada8', fgColor: '#0369a1', waveColor: '#f8fafc', iconType: 'dock_2_channel' },
 
-  // Lava: the channels and docks with lava
+  // Lava: open lava (the colour of the docks), and the channels and docks with lava
+  { id: 'lava', label: 'Lava', category: TileCategory.LAVA, bgColor: '#b91c1c', fgColor: '#fbbf24', crackColor: '#fbbf24', crustColor: '#7f1d1d', iconType: 'lava' },
   { id: 'lava_channel_i', label: 'Lava Chan. I', category: TileCategory.LAVA, bgColor: '#9c5f2b', fgColor: '#dc2626', crackColor: '#fbbf24', crustColor: '#7f1d1d', iconType: 'copper_channel_i' },
   { id: 'lava_channel_l', label: 'Lava Chan. L', category: TileCategory.LAVA, bgColor: '#9c5f2b', fgColor: '#dc2626', crackColor: '#fbbf24', crustColor: '#7f1d1d', iconType: 'copper_channel_l' },
   { id: 'lava_channel_t', label: 'Lava Chan. T', category: TileCategory.LAVA, bgColor: '#9c5f2b', fgColor: '#dc2626', crackColor: '#fbbf24', crustColor: '#7f1d1d', iconType: 'copper_channel_t' },

@@ -20,15 +20,21 @@ import { downloadBlob, safeFileName } from './utils/download';
 import { buildShareUrl, decodeMap, encodeMap, SHARE_HASH_PREFIX } from './utils/shareLink';
 import { createInitialGrid, createMapState, mapReducer } from './utils/mapReducer';
 import { CellPos, fillRect, floodFill } from './utils/mapTools';
+import { checkFit, Incomplete, Misfit } from './utils/tileFit';
 import { isTypingTarget } from './utils/keyboard';
 
 const INVENTORY_STORAGE_KEY = 'tilemap_inventory';
 const MAP_STORAGE_KEY = 'tilemap_map';
 /** Whether the report column is collapsed on desktop (a view preference, not map data). */
 const REPORT_COLLAPSED_KEY = 'tilemap_report_collapsed';
+/** Whether the fit checker is on (a view preference, not map data). */
+const CHECKER_KEY = 'tilemap_checker';
 const DEFAULT_GRID_NAME = 'Untitled Map';
 /** What the eraser leaves behind: an empty cell, which is not counted in the bill of materials. */
 const ERASED_CELL: CellData = { tileId: 'none', rotation: 0, height: 0 };
+
+const NO_MISFITS: Misfit[] = [];
+const NO_INCOMPLETE: Incomplete[] = [];
 
 interface SavedMap {
   name: string;
@@ -131,18 +137,44 @@ export default function App() {
       document.getElementById(reportCollapsed ? 'report-expand' : 'report-collapse')?.focus();
     }
   }, [reportCollapsed]);
+  // Fit checker: marks the joints between tiles that do not match
+  const [checkerEnabled, setCheckerEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(CHECKER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECKER_KEY, checkerEnabled ? '1' : '0');
+    } catch {
+      // Storage can be blocked: the checker simply starts off next time
+    }
+  }, [checkerEnabled]);
+  const fitReport = useMemo(() => (checkerEnabled ? checkFit(grid) : null), [checkerEnabled, grid]);
+  /** Whether the open map is more than a blank one. */
+  const hasWork = useMemo(() => grid.some(row => row.some(cell => cell.tileId !== modeConfig.clearTile)), [grid, modeConfig]);
   const missingCount = useMemo(() => countMissingTiles(countRequiredTiles(grid), inventory), [grid, inventory]);
 
   // Autosave the current map so a page reload does not lose work
   useEffect(() => {
-    const timeout = window.setTimeout(() => {
+    const save = () => {
+      cancel();
       try {
         localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify({ name: gridName, tileSize, grid, mode }));
       } catch (e) {
         console.error('Failed to save map to local storage', e);
       }
-    }, 300);
-    return () => window.clearTimeout(timeout);
+    };
+    const timeout = window.setTimeout(save, 300);
+    // Leaving the page before the timer ends: save the last change now
+    window.addEventListener('pagehide', save);
+    const cancel = () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('pagehide', save);
+    };
+    return cancel;
   }, [grid, gridName, tileSize, mode]);
 
   // Persist the inventory whenever it changes
@@ -171,8 +203,8 @@ export default function App() {
         const sharedGrid = normalizeGrid(shared.grid);
         if (!sharedGrid) throw new Error('Shared map has no valid grid');
         // Only ask when the open map has actual work in it (not just the default blank map)
-        const hasWork = !!savedMap?.grid.flat().some(c => c.tileId !== DEFAULT_TILE);
-        const confirmed = !hasWork || window.confirm(
+        const hasSavedWork = !!savedMap?.grid.flat().some(c => c.tileId !== DEFAULT_TILE);
+        const confirmed = !hasSavedWork || window.confirm(
           `Open the shared map "${shared.name || DEFAULT_GRID_NAME}"? It replaces the map you have open. ` +
           'Export your current map first if you want to keep it.'
         );
@@ -475,13 +507,15 @@ export default function App() {
         <VendorModal
           isOpen={isVendorModalOpen}
           currentMode={mode}
-          hasWork={grid.some(row => row.some(cell => cell.tileId !== modeConfig.clearTile))}
+          map={{ name: gridName, grid, tileSize }}
+          hasWork={hasWork}
           onChoose={(m) => {
             setIsVendorModalOpen(false);
             if (m === mode) return;
             // Custom keeps the map; the other vendors start a blank map of their size
-            if (MODE_CONFIG[m].resetsMap) handleConfirmMode(m);
-            else setMode(m);
+            if (!MODE_CONFIG[m].resetsMap) setMode(m);
+            else if (hasWork) setPendingMode(m); // never lose a map without asking
+            else handleConfirmMode(m);
           }}
           onClose={() => setIsVendorModalOpen(false)}
         />
@@ -511,6 +545,9 @@ export default function App() {
             } md:visible md:static md:z-20 md:w-56 md:max-w-none md:translate-x-0 md:transition-none lg:w-64 h-full shrink-0 shadow-xl`}
         >
             <TilePalette 
+                checkerEnabled={checkerEnabled}
+                onToggleChecker={setCheckerEnabled}
+                fitReport={fitReport}
                 selectedTileId={selectedTileId} 
                 onSelectTile={(id) => {
                     setSelectedTileId(id);
@@ -701,6 +738,8 @@ export default function App() {
                     onCellDrag={handleCellDrag}
                     onStrokeEnd={handleStrokeEnd}
                     onRect={handleRect}
+                    misfits={fitReport?.misfits ?? NO_MISFITS}
+                    incomplete={fitReport?.incomplete ?? NO_INCOMPLETE}
                 />
             </div>
         </div>

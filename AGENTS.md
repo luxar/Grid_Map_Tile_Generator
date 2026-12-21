@@ -82,6 +82,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/MudEdgeArt.tsx` | Artwork of `mud_half`, `mud_quarter` and `mud_3quarter`: wavy edge that meets the tile sides in the middle |
 | `components/MudStones.tsx`, `utils/mudStones.ts` | Stones over the mud of the mud tiles, hills and trenches |
 | `components/ConcreteSpeckles.tsx`, `utils/speckles.ts` | Dots of the unpolished concrete (docks and the Concrete tile) |
+| `utils/tileFit.ts`, `components/FitChecker.tsx` | Fit checker: `FIT_RULES` says what each side of a tile shows (road, pavement, water, mud...), `checkFit` finds the joints that do not match, and the Long L cells that are not in a complete 2×2 block (`incomplete`). The switch is kept in `localStorage` `tilemap_checker` |
 | `components/EmptyHalf.tsx` | Covers the empty half of 45° tiles |
 | `components/LiquidSurface.tsx`, `utils/liquidPattern.ts` | Waves on water, cracks and crust on lava. They stay upright on turned tiles, so `TileIcon` and `TileSvg` need the cell's `rotation` |
 | `components/CivitasArt.tsx` | Artwork of the Civitas tiles (`civitas_*` icon types) |
@@ -89,7 +90,8 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/DragonsRestArt.tsx` | Artwork of The Dragon's Rest tiles (`dragons_*` icon types; `dragons_45a_*` to `45d_*` are the square shapes cut along a diagonal, the empty half painted black) |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
 | `components/ResizeModal.tsx`, `HelpModal.tsx`, `ModeModal.tsx` | Modals (`ModeModal` confirms a mode switch) |
-| `components/VendorModal.tsx` | "Which vendor?" dialog shown on every page load (not for `#map=` links) |
+| `components/VendorModal.tsx` | "Which vendor?" dialog shown on every page load (not for `#map=` links). Offers the autosaved map first ("Current map"); a vendor that would replace it asks through `ModeModal` |
+| `components/MapPreview.tsx` | Small picture of a whole map |
 | `components/ChangelogModal.tsx` | In-app "What's new": loads `CHANGELOG.md?raw` on demand and renders it |
 | `utils/mixColor.ts` | `mix`: colour between two hex colours, for shading made of slices |
 | `utils/changelog.ts` | Parse `CHANGELOG.md` (versions, groups, items, inline bold/code/links) |
@@ -125,6 +127,7 @@ Everything sits at the repo root. There is no `src/` folder.
    `TileSet` in `CATEGORY_SET` (`constants.ts`). The palette, report and PDF group tiles by set
    (Fabricators, Civitas, The Dragon's Rest) and then by category. A new maker or range gets a new `TileSet`.
    Category names are display text only; saved data stores tile ids, never categories.
+   Add the sides of every new tile to `utils/tileFit.ts` (a test checks that none is missing).
 4. **Never rename or remove an existing tile `id`.** Saved grids and inventories reference ids, so a
    renamed id breaks users' files. To retire a tile, keep its entry and set `hidden: 'retired'` (Dirt, Industry);
    `hidden: 'palette'` hides a tile from the palette only (Tile Riser).

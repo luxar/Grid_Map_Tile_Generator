@@ -40,10 +40,10 @@ const DOCKS: Record<string, Dock> = {
     water: [[75, 75, 100, 100]],
     edge: 'M75 110 V75 H110',
   },
-  // An inlet: a quarter of the tile's area
+  // An inlet, three quarters of the tile deep
   dock_u: {
-    water: [[25, 0, 75, 50]],
-    edge: 'M25 -10 V50 H75 V-10',
+    water: [[25, 0, 75, 75]],
+    edge: 'M25 -10 V75 H75 V-10',
   },
 };
 

@@ -3,6 +3,8 @@ import { TILES } from '../constants';
 import { MapMode, TileCategory, TileSet } from '../types';
 import { MAP_MODES, MODE_CONFIG } from '../utils/mapModes';
 import { categoriesOfSet, paletteTiles } from '../utils/tileGroups';
+import { FitReport } from '../utils/tileFit';
+import { FitChecker } from './FitChecker';
 import { TileIcon } from './TileIcon';
 
 interface TilePaletteProps {
@@ -16,9 +18,13 @@ interface TilePaletteProps {
   onShowChangelog: () => void;
   /** Set when the palette is a slide-in panel (phones): shows a close button. */
   onClose?: () => void;
+  /** Fit checker switch, at the bottom of the palette. */
+  checkerEnabled: boolean;
+  onToggleChecker: (enabled: boolean) => void;
+  fitReport: FitReport | null;
 }
 
-export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSelectTile, mode, onRequestMode, onShowChangelog, onClose }) => {
+export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSelectTile, mode, onRequestMode, onShowChangelog, onClose, checkerEnabled, onToggleChecker, fitReport }) => {
   const sets = MODE_CONFIG[mode].sets;
   const [chosenSet, setActiveSet] = useState<TileSet>(sets[0]);
   // A mode can hide the chosen set: fall back to the mode's first set
@@ -148,6 +154,8 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
           ))}
         </div>
       </div>
+
+      <FitChecker enabled={checkerEnabled} onToggle={onToggleChecker} report={fitReport} />
     </div>
   );
 };

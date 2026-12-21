@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, us
 import { TILE_MAP } from '../constants';
 import { CellData, EditorTool, GridState } from '../types';
 import { CellPos, lineCells } from '../utils/mapTools';
+import { Incomplete, Misfit } from '../utils/tileFit';
 import { isActivatableTarget, isTypingTarget } from '../utils/keyboard';
 import { distance, midpoint, pinchZoom, Point, shouldStartStroke, TOUCH_DELAY_MS } from '../utils/touchGesture';
 import { TileIcon } from './TileIcon';
@@ -20,14 +21,25 @@ interface MapGridProps {
   onStrokeEnd: () => void;
   /** A rectangle was dragged with the rectangle tool. */
   onRect: (a: CellPos, b: CellPos) => void;
+  /** Joints to mark in red (fit checker). */
+  misfits: Misfit[];
+  /** Cells to frame in red: Long L channels without their four cells together. */
+  incomplete: Incomplete[];
 }
 
 /** What a screen reader announces for the keyboard cursor. */
-const describeCell = (grid: GridState, pos: CellPos) => {
+const describeCell = (grid: GridState, pos: CellPos, misfits: Misfit[], incomplete: Incomplete[]) => {
   const cell = grid[pos.row]?.[pos.col];
   if (!cell) return '';
   const tile = TILE_MAP[cell.tileId] || TILE_MAP['none'];
-  return `Row ${pos.row + 1}, column ${pos.col + 1}: ${tile.label}, ${cell.rotation}°, level ${cell.height || 0}`;
+  const wrong = [
+    ['above', 'bottom', -1, 0], ['right', 'right', 0, 0], ['below', 'bottom', 0, 0], ['left', 'right', 0, -1],
+  ].filter(([, side, dr, dc]) =>
+    misfits.some(m => m.side === side && m.row === pos.row + Number(dr) && m.col === pos.col + Number(dc))
+  ).map(([where]) => where);
+  const loose = incomplete.some(({ row, col }) => row === pos.row && col === pos.col);
+  const fit = (wrong.length > 0 ? `. Does not fit: ${wrong.join(', ')}` : '') + (loose ? '. Its 4 cells are not together' : '');
+  return `Row ${pos.row + 1}, column ${pos.col + 1}: ${tile.label}, ${cell.rotation}°, level ${cell.height || 0}${fit}`;
 };
 
 const MIN_CELL_PX = 12;
@@ -64,6 +76,31 @@ const Cells = memo(({ grid, currentHeight }: { grid: GridState; currentHeight: n
   </>
 ));
 
+// Red bars over the joints that do not fit, and frames on the cells of incomplete pieces
+const Misfits = memo(({ misfits, incomplete, cellPx }: { misfits: Misfit[]; incomplete: Incomplete[]; cellPx: number }) => {
+  const width = Math.max(4, Math.round(cellPx * 0.09));
+  return (
+    <>
+      {incomplete.map(({ row, col }) => (
+        <div
+          key={`${row}-${col}`}
+          className="absolute pointer-events-none border-dashed border-rose-500 bg-rose-500/25"
+          style={{ left: col * cellPx, top: row * cellPx, width: cellPx, height: cellPx, borderWidth: Math.max(2, width / 2) }}
+        />
+      ))}
+      {misfits.map(({ row, col, side }) => (
+        <div
+          key={`${row}-${col}-${side}`}
+          className="absolute pointer-events-none rounded-full bg-rose-500 ring-1 ring-white"
+          style={side === 'right'
+            ? { left: (col + 1) * cellPx - width / 2, top: row * cellPx + width, width, height: cellPx - 2 * width }
+            : { left: col * cellPx + width, top: (row + 1) * cellPx - width / 2, width: cellPx - 2 * width, height: width }}
+        />
+      ))}
+    </>
+  );
+});
+
 interface ZoomAnchor {
   /** Anchor point in cell units from the map's top-left corner. */
   cellX: number;
@@ -74,7 +111,7 @@ interface ZoomAnchor {
 }
 
 export const MapGrid: React.FC<MapGridProps> = props => {
-  const { grid, currentHeight, tool, brush } = props;
+  const { grid, currentHeight, tool, brush, misfits, incomplete } = props;
   const rows = grid.length;
   const cols = grid[0]?.length || 0;
 
@@ -562,6 +599,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
             }}
           >
             <Cells grid={grid} currentHeight={currentHeight} />
+            <Misfits misfits={misfits} incomplete={incomplete} cellPx={cellPx} />
             {overlay}
           </div>
         </div>
@@ -574,7 +612,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
       </p>
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {focused && hover
-          ? describeCell(grid, hover) +
+          ? describeCell(grid, hover, misfits, incomplete) +
             (rect ? `. Rectangle ${Math.abs(rect.b.col - rect.a.col) + 1} by ${Math.abs(rect.b.row - rect.a.row) + 1}` : '')
           : ''}
       </div>

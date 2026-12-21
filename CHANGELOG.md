@@ -10,6 +10,24 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Added
+- **Checker**, a switch at the bottom of the tile palette. When it is on, the joints between tiles that do not fit
+  are marked in red on the map. In **Fabricators**, roads (normal and industrial), channels and trenches must go on
+  or have an End, open water and lava need docks around them, and mud only touches mud, with a hill between low and
+  high mud. The four cells of a Channel Long L go together, with Sidewalk outside the bend. In **Civitas**, roads must meet roads. In **The Dragon's Rest**, the grey road must
+  meet grey road, also at the corners, and the water channels must go on.
+- When you come back to the page, the vendor dialog shows your **current map** first, with a picture of it, so you can
+  continue where you left off.
+- **Lava** tile: a whole tile of lava, to fill the space between lava docks.
+
+### Changed
+- The bill of materials in the **PDF** shows a small picture of each tile.
+- The water or lava of **Dock U** and **Lava Dock U** goes three quarters into the tile.
+- Choosing another vendor when the page opens asks before it replaces the map you were working on.
+
+### Fixed
+- A change made just before you close or reload the page is no longer lost.
+
 ## [1.5.0] - 2026-12-21
 
 ### Added

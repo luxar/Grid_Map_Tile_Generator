@@ -14,6 +14,10 @@ export interface MapExportInfo {
 }
 
 const MAX_CANVAS_SIDE = 8000; // px, well under browser canvas limits
+// Tile pictures in the PDF list
+const THUMBNAIL_PX = 96;
+const THUMBNAIL_MM = 8;
+const LIST_ROW_MM = 10;
 
 const loadTileImage = ({ tileId, rotation }: CellData): Promise<HTMLImageElement> => {
   const tile = TILE_MAP[tileId] || TILE_MAP['none'];
@@ -21,6 +25,16 @@ const loadTileImage = ({ tileId, rotation }: CellData): Promise<HTMLImageElement
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
   return img.decode().then(() => img);
+};
+
+/** Small picture of a tile as a PNG data URL, for the list in the PDF. */
+const tileThumbnail = async (tileId: string): Promise<string> => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = THUMBNAIL_PX;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context not available');
+  ctx.drawImage(await loadTileImage({ tileId, rotation: 0 }), 0, 0, THUMBNAIL_PX, THUMBNAIL_PX);
+  return canvas.toDataURL('image/png');
 };
 
 /** Draws the whole map (all elevation levels) onto a new canvas. */
@@ -137,11 +151,12 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
   // --- Page 2+: bill of materials ---
   const counts = countRequiredTiles(grid);
   const usedTiles = getUsedTiles(counts);
+  const thumbnails = await Promise.all(usedTiles.map(tile => tileThumbnail(tile.id)));
 
   doc.addPage('a4', 'portrait');
   const listW = doc.internal.pageSize.getWidth();
   const listH = doc.internal.pageSize.getHeight();
-  const colX = { tile: margin, category: margin + 75, needed: listW - margin - 60, owned: listW - margin - 32, missing: listW - margin };
+  const colX = { tile: margin, category: margin + 66, needed: listW - margin - 60, owned: listW - margin - 32, missing: listW - margin };
   let y = margin + 4;
 
   const header = () => {
@@ -154,7 +169,7 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
     doc.text('Missing', colX.missing, y, { align: 'right' });
     doc.setDrawColor(180);
     doc.line(margin, y + 2, listW - margin, y + 2);
-    y += 7;
+    y += 9;
     doc.setFont('helvetica', 'normal');
   };
 
@@ -165,7 +180,7 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
   header();
 
   let totalMissing = 0;
-  usedTiles.forEach(tile => {
+  usedTiles.forEach((tile, i) => {
     if (y > listH - margin - 10) {
       doc.addPage('a4', 'portrait');
       y = margin + 4;
@@ -176,8 +191,10 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
     const missing = Math.max(0, needed - owned);
     totalMissing += missing;
 
+    // The text is centred on the picture
+    doc.addImage(thumbnails[i], 'PNG', colX.tile, y - 1.1 - THUMBNAIL_MM / 2, THUMBNAIL_MM, THUMBNAIL_MM);
     doc.setFontSize(9);
-    doc.text(tile.label, colX.tile, y);
+    doc.text(tile.label, colX.tile + THUMBNAIL_MM + 3, y);
     doc.setTextColor(110);
     doc.text(categoryLabel(tile), colX.category, y);
     doc.setTextColor(0);
@@ -186,7 +203,7 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
     if (missing > 0) doc.setTextColor(200, 30, 60);
     doc.text(String(missing), colX.missing, y, { align: 'right' });
     doc.setTextColor(0);
-    y += 6;
+    y += LIST_ROW_MM;
   });
 
   if (usedTiles.length === 0) {

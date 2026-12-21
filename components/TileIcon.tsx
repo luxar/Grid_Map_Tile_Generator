@@ -7,7 +7,7 @@ import { renderCopperRoadGraphic, renderIndustryRoadGraphic } from './CopperRoad
 import { renderDockGraphic } from './DockArt';
 import { renderDragonsRestGraphic } from './DragonsRestArt';
 import { EmptyHalf } from './EmptyHalf';
-import { PeakWaves } from './LiquidSurface';
+import { LiquidSurface, PeakWaves } from './LiquidSurface';
 import { IndustrialPlates, MetalFloor } from './MetalArt';
 import { renderMudEdgeGraphic } from './MudEdgeArt';
 import { MudStones } from './MudStones';
@@ -53,6 +53,12 @@ const renderWholeTile = (tile: TileDefinition, rotation: number): React.ReactNod
         return (
           <svg viewBox="0 0 100 100">
             <PeakWaves color={fgColor} water={[[0, 0, 100, 100]]} rotation={rotation} />
+          </svg>
+        );
+      case 'lava':
+        return (
+          <svg viewBox="0 0 100 100">
+            <LiquidSurface tile={tile} shape={[[0, 0, 100, 100]]} rotation={rotation} />
           </svg>
         );
       case 'greenery':

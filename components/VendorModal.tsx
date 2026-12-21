@@ -1,14 +1,17 @@
 import React from 'react';
 import { TILE_MAP } from '../constants';
-import { MapMode } from '../types';
+import { GridState, MapMode } from '../types';
 import { MAP_MODES, MODE_CONFIG } from '../utils/mapModes';
 import { useDialog } from '../utils/useDialog';
+import { MapPreview } from './MapPreview';
 import { TileIcon } from './TileIcon';
 
 interface VendorModalProps {
   isOpen: boolean;
   /** Vendor of the map that is open now. */
   currentMode: MapMode;
+  /** The open map, kept from the last visit. */
+  map: { name: string; grid: GridState; tileSize: number };
   /** Whether the open map has tiles placed (picking a vendor that resets the map replaces it). */
   hasWork: boolean;
   onChoose: (mode: MapMode) => void;
@@ -42,8 +45,9 @@ const details = (mode: MapMode): string[] => {
 export const VendorModal: React.FC<VendorModalProps> = ({ isOpen, ...props }) =>
   isOpen ? <VendorDialog {...props} /> : null;
 
-const VendorDialog: React.FC<Omit<VendorModalProps, 'isOpen'>> = ({ currentMode, hasWork, onChoose, onClose }) => {
+const VendorDialog: React.FC<Omit<VendorModalProps, 'isOpen'>> = ({ currentMode, map, hasWork, onChoose, onClose }) => {
   const dialogRef = useDialog<HTMLDivElement>(true, onClose);
+  const rows = map.grid.length, cols = map.grid[0]?.length ?? 0;
 
   return (
     <div
@@ -74,6 +78,23 @@ const VendorDialog: React.FC<Omit<VendorModalProps, 'isOpen'>> = ({ currentMode,
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+          {hasWork && (
+            <>
+              <button
+                onClick={onClose}
+                className="w-full flex items-center gap-4 p-4 mb-5 rounded-xl border-2 border-brand-500 bg-brand-950/40 hover:bg-brand-950/70 text-left transition-colors"
+              >
+                <MapPreview grid={map.grid} maxWidth={130} maxHeight={100} />
+                <span className="min-w-0 space-y-1">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-brand-300">Current map</span>
+                  <span className="block text-lg font-bold text-white truncate">{map.name || 'Untitled Map'}</span>
+                  <span className="block text-sm text-slate-300">{currentMode} · {cols} × {rows} grid · {map.tileSize}" tiles</span>
+                  <span className="block text-sm font-medium text-brand-300">Continue where you left off</span>
+                </span>
+              </button>
+              <h3 className="text-sm font-bold text-slate-300 mb-3">Or choose a vendor</h3>
+            </>
+          )}
           <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Vendors">
             {MAP_MODES.map(mode => {
               const isCurrent = mode === currentMode;
@@ -99,15 +120,16 @@ const VendorDialog: React.FC<Omit<VendorModalProps, 'isOpen'>> = ({ currentMode,
                   <span className="flex items-center gap-2">
                     <span className="text-lg font-bold text-white">{mode}</span>
                     {isCurrent && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-300 bg-brand-950/60 border border-brand-500/30 px-1.5 py-0.5 rounded-sm">Current</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-300 bg-brand-950/60 border border-brand-500/30 px-1.5 py-0.5 rounded-sm">Current map</span>
                     )}
                   </span>
                   <span className="space-y-1.5 text-sm text-slate-300">
                     {details(mode).map(line => <span key={line} className="block">{line}</span>)}
                   </span>
+                  {isCurrent && hasWork && <span className="text-xs text-brand-300">Keeps your current map.</span>}
                   {startsBlank && (
                     <span className={`text-xs ${hasWork ? 'text-rose-300' : 'text-slate-500'}`}>
-                      {hasWork ? 'Replaces the open map with a blank one (Ctrl+Z brings it back).' : 'Starts a blank map of this size.'}
+                      {hasWork ? 'Replaces your current map with a blank one (asks first).' : 'Starts a blank map of this size.'}
                     </span>
                   )}
                 </button>
