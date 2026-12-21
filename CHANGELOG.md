@@ -10,6 +10,11 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Fixed
+- In the **Checker**, metal (the **Metal** tile and the metal part of the trench and mud tiles) now counts as
+  Sidewalk. The tile next to it keeps its own rules: an open road or channel, open water, lava or mud against metal
+  is marked again.
+
 ## [1.6.1] - 2026-12-21
 
 ### Fixed

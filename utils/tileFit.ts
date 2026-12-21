@@ -10,7 +10,7 @@ import { CellData, DiagonalCut, GridState } from '../types';
  * them all, separated by "|". An empty side (the missing half of a 45° tile) fits anything.
  *
  * P pavement, ground or any closed side; G sidewalk, for sides that need one; R road; W open water; C water channel; F open lava; V lava channel;
- * T trench walkway; M metal floor, which fits anything; H high mud (High Mud and the trenches); L low mud (Mud); S mud slope.
+ * T trench walkway; M metal floor, which counts as sidewalk; H high mud (High Mud and the trenches); L low mud (Mud); S mud slope.
  */
 type Sides = [top: string, right: string, bottom: string, left: string];
 
@@ -71,6 +71,7 @@ const FABRICATORS: Record<string, Sides> = {
   ground: all(`${GROUND}|${SIDEWALK}`),
   ground_45: all(`${GROUND}|${SIDEWALK}`),
   greenery: all(GROUND),
+  metal: all('MM'),
   industrial: all(GROUND),
   concrete: all(GROUND),
 
@@ -176,10 +177,13 @@ export const FIT_RULES: Record<string, FitRule | undefined> = Object.fromEntries
 /** Points compared along a side: they divide evenly into sides of two and of three letters. */
 const POINTS = [0, 1, 2, 3, 4, 5];
 
-/** Whether two sides match all along. Metal has no obligation: it goes next to anything. */
+/** Metal counts as sidewalk: it fits other metal, sidewalk and any closed side. */
+const metalFits = (a: string, b: string) => a === 'M' && (b === 'P' || b === 'G');
+
+/** Whether two sides match all along. */
 const matches = (a: string, b: string) => a === b || POINTS.every(i => {
   const mine = a[Math.floor(i * a.length / 6)], theirs = b[Math.floor(i * b.length / 6)];
-  return mine === theirs || mine === 'M' || theirs === 'M';
+  return mine === theirs || metalFits(mine, theirs) || metalFits(theirs, mine);
 });
 
 const fits = (a: string, b: string) => a.split('|').some(side => b.split('|').some(other => matches(side, other)));
