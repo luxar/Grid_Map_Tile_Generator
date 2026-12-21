@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-21
+
 ### Fixed
 - In the **Checker**, metal (the **Metal** tile and the metal part of the trench and mud tiles) now counts as
   Sidewalk. The tile next to it keeps its own rules: an open road or channel, open water, lava or mud against metal
@@ -283,7 +285,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.1...v1.5.0
