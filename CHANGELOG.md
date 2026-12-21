@@ -10,6 +10,10 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Fixed
+- The **Checker** no longer checks the **Metal** tile or the metal part of the trench and mud tiles (Half,
+  Quarter...): metal can go next to anything. The mud part of those tiles is still checked.
+
 ## [1.6.0] - 2026-12-21
 
 ### Added

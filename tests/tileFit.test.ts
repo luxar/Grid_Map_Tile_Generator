@@ -8,7 +8,7 @@ const misfits = (...grid: CellData[][]) => checkFit(grid).misfits;
 
 describe('fit rules', () => {
   it('cover every tile but the ones that are never checked, and only existing tiles', () => {
-    const unchecked = ['none', 'tile_riser', 'dirt', 'industry'];
+    const unchecked = ['none', 'metal', 'tile_riser', 'dirt', 'industry'];
     const expected = TILES.map(t => t.id).filter(id => !unchecked.includes(id));
     expect(Object.keys(FIT_RULES).sort()).toEqual(expected.sort());
   });
@@ -70,21 +70,33 @@ describe('checkFit: Fabricators', () => {
     'ground channel_long_l', 'channel_long_l@180 ground',
     'sea sea', 'dock_i sea', 'dock_u@90 sea', 'dock_u@90 dock_u@270', 'dock_l_int dock_i@90', 'ground dock_i',
     'dock_i@270 dock_l_ext@90', 'lava_dock_i lava', 'concrete lava_dock_l_int',
-    'trench_x trench_i@90', 'trench_i trench_half', 'trench_i high_mud', 'trench_half metal', 'metal ground',
-    'trench_x trench_half_start', 'trench_quarter trench_half@180', 'mud_half metal',
+    'trench_x trench_i@90', 'trench_i trench_half', 'trench_i high_mud', 'trench_half trench_half_start@180',
+    'trench_x trench_half_start', 'trench_quarter trench_half@180',
     'trench_to_mud_hill mud_half@270', 'trench_to_mud_hill trench_to_mud_hill_inv',
     'mud mud_hill_i', 'mud_hill_i high_mud', 'mud_hill_l high_mud', 'mud_hill_l_b mud',
     'ground_45 road_i', 'road_x_45 road_x',
+    // The metal part goes next to anything
+    'trench_half ground', 'mud_half ground', 'mud_half road_x', 'trench_quarter sea', 'trench_half mud',
+    'trench_half@90 trench_half@270', 'trench_half@90 high_mud',
   ])('fits: %s', pair => expect(joins(pair)).toBe(true));
 
   it.each([
     'road_x ground', 'road_x channel_x', 'road_x road_i', 'channel_x lava_channel_x', 'channel_x sea', 'lava_channel_x lava',
     'sea ground', 'sea lava', 'sea dock_i', 'lava lava_dock_i', 'dock_u@90 ground', 'dock_i lava_dock_i@180',
-    'dock_l_int dock_i@270', 'trench_x high_mud', 'trench_x road_x', 'trench_half@90 mud_half@90', 'trench_half@90 trench_half@270',
-    'mud high_mud', 'mud ground', 'high_mud road_i', 'mud metal', 'mud_half ground', 'mud mud_hill_l',
+    'dock_l_int dock_i@270', 'trench_x high_mud', 'trench_x road_x', 'trench_half@90 mud_half@90',
+    'ground trench_half', 'trench_half@90 ground', 'trench_half@90 mud', 'trench_half@90 trench_x', 'mud_quarter@180 ground',
+    'mud high_mud', 'mud ground', 'high_mud road_i', 'ground mud_half', 'mud mud_hill_l',
     'mud_hill_i@90 mud_hill_i@270', 'road_x_45 ground',
     'concrete channel_long_l', 'road_i channel_long_l', 'ground bridge_start@90',
   ])('does not fit: %s', pair => expect(joins(pair)).toBe(false));
+});
+
+describe('checkFit: Metal', () => {
+  it('is never checked, whatever is next to it', () => {
+    for (const id of ['ground', 'road_i', 'sea', 'lava', 'mud', 'trench_half', 'channel_long_l']) {
+      expect(checkFit([[c(id), c('metal'), c(id)]])).toMatchObject({ checked: 0, misfits: [] });
+    }
+  });
 });
 
 describe('checkFit: Bridge Start', () => {
