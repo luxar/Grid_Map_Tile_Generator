@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added
 - New vendor **Lumos**, with the basic tiles of **Concretium Fields**: 30 plates of 112.5 mm, on a 13 × 10 grid. The
   Checker knows them: roads must have the same width on both sides of a joint, and a kerb at the edge of a plate
@@ -290,7 +292,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.2...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.5.0...v1.6.0
