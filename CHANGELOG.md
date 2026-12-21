@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-21
+
 ### Changed
 - **Civitas** tiles (Tile I, T, X and Sunken Plaza) are redrawn on the light beige pavement of
   The Dragon's Rest, with slab joints at 1/3 and 2/3 of the tile. The roads have a kerb and solid yellow
@@ -206,7 +208,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.2.0...v1.3.0
