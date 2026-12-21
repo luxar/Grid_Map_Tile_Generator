@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-21
+
 ### Fixed
 - The **Checker** no longer checks the **Metal** tile or the metal part of the trench and mud tiles (Half,
   Quarter...): metal can go next to anything. The mud part of those tiles is still checked.
@@ -276,7 +278,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.0...v1.4.1
