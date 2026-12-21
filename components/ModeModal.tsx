@@ -2,6 +2,7 @@ import React from 'react';
 import { TILE_MAP } from '../constants';
 import { MapMode } from '../types';
 import { MODE_CONFIG } from '../utils/mapModes';
+import { showInches } from '../utils/mapSizes';
 import { useDialog } from '../utils/useDialog';
 
 interface ModeModalProps {
@@ -44,7 +45,7 @@ const ModeDialog: React.FC<Omit<ModeModalProps, 'targetMode'> & { targetMode: Ma
             </li>
             <li>
               The grid becomes <strong>{config.cols} × {config.rows}</strong> tiles of <strong>{config.tileSize}"</strong>
-              {' '}({widthIn}" × {heightIn}", {Math.round(widthIn * 2.54)} cm × {Math.round(heightIn * 2.54)} cm).
+              {' '}({showInches(widthIn)}" × {showInches(heightIn)}", {Math.round(widthIn * 2.54)} cm × {Math.round(heightIn * 2.54)} cm).
             </li>
             <li>
               The tile palette and My Collection show {config.sets.length > 1 ? 'every tile set' : `only ${config.sets.join(', ')} tiles`}.

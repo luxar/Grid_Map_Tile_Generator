@@ -5,6 +5,7 @@ import { TileSvg } from '../components/TileIcon';
 import { countRequiredTiles, getUsedTiles, sumCounts } from './billOfMaterials';
 import { downloadBlob, safeFileName } from './download';
 import { categoryLabel } from './tileGroups';
+import { showInches } from './mapSizes';
 
 export interface MapExportInfo {
   name: string;
@@ -133,7 +134,7 @@ export const exportMapPdf = async ({ name, grid, tileSize, inventory }: MapExpor
   doc.setFontSize(10);
   doc.setTextColor(90);
   doc.text(
-    `${cols} x ${rows} tiles  |  ${widthIn}" x ${heightIn}"  (${Math.round(widthIn * 2.54)} x ${Math.round(heightIn * 2.54)} cm)  |  ${new Date().toLocaleDateString()}`,
+    `${cols} x ${rows} tiles  |  ${showInches(widthIn)}" x ${showInches(heightIn)}"  (${Math.round(widthIn * 2.54)} x ${Math.round(heightIn * 2.54)} cm)  |  ${new Date().toLocaleDateString()}`,
     margin,
     margin + 10
   );

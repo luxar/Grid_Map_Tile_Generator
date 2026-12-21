@@ -25,7 +25,7 @@ export interface ModeConfig {
 
 export const MODE_CONFIG: Record<MapMode, ModeConfig> = {
   [MapMode.CUSTOM]: {
-    sets: [TileSet.FABRICATORS, TileSet.CIVITAS, TileSet.DRAGONS_REST],
+    sets: [TileSet.FABRICATORS, TileSet.CIVITAS, TileSet.DRAGONS_REST, TileSet.LUMOS],
     resetsMap: false,
     clearTile: DEFAULT_TILE,
     rows: DEFAULT_ROWS,
@@ -59,6 +59,16 @@ export const MODE_CONFIG: Record<MapMode, ModeConfig> = {
     cols: 10,
     tileSize: 6,
     description: "The Dragon's Rest tiles only.",
+  },
+  // Tiles of 112.5 mm; the grid is the biggest one that fits a 5' × 4' table
+  [MapMode.LUMOS]: {
+    sets: [TileSet.LUMOS],
+    resetsMap: true,
+    clearTile: 'lumos_plate_6',
+    rows: 10,
+    cols: 13,
+    tileSize: 4.43,
+    description: 'Lumos Concretium Fields tiles only.',
   },
 };
 

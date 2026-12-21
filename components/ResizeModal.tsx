@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { gridForTable, LEGION_IMPERIALIS_PRESETS, MAX_GRID_CELLS } from '../utils/mapSizes';
+import { gridForTable, showInches, LEGION_IMPERIALIS_PRESETS, MAX_GRID_CELLS } from '../utils/mapSizes';
 import { useDialog } from '../utils/useDialog';
 
 interface ResizeModalProps {
@@ -125,6 +125,7 @@ const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
                 type="number" 
                 min="1" 
                 max="24"
+                step="any"
                 id="resize-tile-size"
                 value={tileSize}
                 onChange={(e) => setTileSize(Math.max(1, Math.min(24, parseFloat(e.target.value) || 1)))}
@@ -138,7 +139,7 @@ const ResizeDialog: React.FC<Omit<ResizeModalProps, 'isOpen'>> = ({
              <div className="text-xs text-slate-400 uppercase font-bold tracking-wider mb-2">Total Dimensions</div>
              <div className="flex flex-col gap-1">
                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-white">{totalWidth}" x {totalHeight}"</span>
+                    <span className="text-2xl font-bold text-white">{showInches(totalWidth)}" x {showInches(totalHeight)}"</span>
                     <span className="text-sm text-slate-400">({totalWidthFt}' x {totalHeightFt}')</span>
                  </div>
                  <div className="text-sm text-slate-500 font-mono">

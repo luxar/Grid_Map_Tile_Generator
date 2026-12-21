@@ -18,6 +18,7 @@ import { DEFAULT_MODE, DEFAULT_TILE_SIZE, isMapMode, MODE_CONFIG } from './utils
 import { normalizeGrid, normalizeInventory } from './utils/mapData';
 import { downloadBlob, safeFileName } from './utils/download';
 import { buildShareUrl, decodeMap, encodeMap, SHARE_HASH_PREFIX } from './utils/shareLink';
+import { showInches } from './utils/mapSizes';
 import { createInitialGrid, createMapState, mapReducer } from './utils/mapReducer';
 import { CellPos, fillRect, floodFill } from './utils/mapTools';
 import { checkFit, Incomplete, Misfit } from './utils/tileFit';
@@ -609,7 +610,7 @@ export default function App() {
                 
                 <div className="flex flex-wrap items-center gap-1.5 lg:gap-x-4 lg:gap-y-1.5 min-w-0">
                     <div className="text-sm text-slate-400 whitespace-nowrap hidden lg:block">
-                        {grid[0]?.length}x{grid.length} Grid <span className="text-slate-600 mx-1">|</span> {totalWidthInches}" x {totalHeightInches}" <span className="text-slate-600 mx-1">/</span> {totalWidthCm}cm x {totalHeightCm}cm
+                        {grid[0]?.length}x{grid.length} Grid <span className="text-slate-600 mx-1">|</span> {showInches(totalWidthInches)}" x {showInches(totalHeightInches)}" <span className="text-slate-600 mx-1">/</span> {totalWidthCm}cm x {totalHeightCm}cm
                     </div>
 
                     <div className="hidden md:block">{elevationField('elevation-select')}</div>

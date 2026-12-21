@@ -10,6 +10,11 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Added
+- New vendor **Lumos**, with the basic tiles of **Concretium Fields**: 30 plates of 112.5 mm, on a 13 × 10 grid. The
+  Checker knows them: roads must have the same width on both sides of a joint, and a kerb at the edge of a plate
+  needs a road in front.
+
 ## [1.6.2] - 2026-12-21
 
 ### Fixed

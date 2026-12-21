@@ -1,6 +1,9 @@
 /** Most columns and rows the Resize dialog allows. */
 export const MAX_GRID_CELLS = 50;
 
+/** Inches to show: at most one decimal, for tiles that are not a whole number of inches. */
+export const showInches = (inches: number): number => Number(inches.toFixed(1));
+
 /** A Legion Imperialis table size, width × height in feet. */
 export interface TablePreset {
   name: string;

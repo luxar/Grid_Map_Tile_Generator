@@ -41,6 +41,17 @@ describe('map modes', () => {
     expect(tiles.every(t => t.id.startsWith('dragons_'))).toBe(true);
   });
 
+  it('uses 112.5 mm Lumos tiles on a grid that fits a 5 x 4 feet table', () => {
+    const { clearTile, cols, rows, tileSize } = MODE_CONFIG[MapMode.LUMOS];
+    expect(clearTile).toBe('lumos_plate_6');
+    expect(tileSize * 25.4).toBeCloseTo(112.5, 0);
+    expect(cols * tileSize).toBeLessThanOrEqual(60);
+    expect(rows * tileSize).toBeLessThanOrEqual(48);
+    const tiles = tilesForMode(TILES, MapMode.LUMOS);
+    expect(tiles).toHaveLength(30);
+    expect(tiles.every(t => t.id.startsWith('lumos_plate_'))).toBe(true);
+  });
+
   it('clears with a tile the mode shows', () => {
     for (const mode of MAP_MODES) {
       const tile = TILE_MAP[MODE_CONFIG[mode].clearTile];

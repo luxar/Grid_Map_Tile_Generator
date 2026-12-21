@@ -1,5 +1,6 @@
 import { TILE_MAP } from '../constants';
 import { CellData, DiagonalCut, GridState } from '../types';
+import { LUMOS_PLATES, plateSides } from './lumosPlates';
 
 /**
  * Fit rules for the checker: what each side of a tile shows, so that the sides that touch can be compared.
@@ -10,13 +11,14 @@ import { CellData, DiagonalCut, GridState } from '../types';
  * them all, separated by "|". An empty side (the missing half of a 45° tile) fits anything.
  *
  * P pavement, ground or any closed side; G sidewalk, for sides that need one; R road; W open water; C water channel; F open lava; V lava channel;
- * T trench walkway; M metal floor, which counts as sidewalk; H high mud (High Mud and the trenches); L low mud (Mud); S mud slope.
+ * T trench walkway; M metal floor, which counts as sidewalk; H high mud (High Mud and the trenches); L low mud (Mud); S mud slope;
+ * K kerb along the edge of the tile, which needs a road in front.
  */
 type Sides = [top: string, right: string, bottom: string, left: string];
 
 interface FitRule {
   /** Only tiles of the same system are compared. */
-  system: 'fabricators' | 'civitas' | 'dragons';
+  system: 'fabricators' | 'civitas' | 'dragons' | 'lumos';
   sides: Sides;
 }
 
@@ -172,18 +174,25 @@ export const FIT_RULES: Record<string, FitRule | undefined> = Object.fromEntries
   ...rulesOf('fabricators', FABRICATORS),
   ...rulesOf('civitas', CIVITAS),
   ...rulesOf('dragons', { ...DRAGONS, ...DRAGONS_45 }),
+  ...rulesOf('lumos', Object.fromEntries(
+    Object.entries(LUMOS_PLATES).map(([name, { shape }]) => [`lumos_plate_${name}`, plateSides(shape)])
+  )),
 ]);
 
-/** Points compared along a side: they divide evenly into sides of two and of three letters. */
+/** Points compared along a side: they divide evenly into sides of two, three and six letters. */
 const POINTS = [0, 1, 2, 3, 4, 5];
 
 /** Metal counts as sidewalk: it fits other metal, sidewalk and any closed side. */
 const metalFits = (a: string, b: string) => a === 'M' && (b === 'P' || b === 'G');
 
+/** A kerb at the edge of the tile fits a road, not the kerb or the pavement of the next tile. */
+const kerbFits = (a: string, b: string) => a === 'K' && b === 'R';
+
 /** Whether two sides match all along. */
-const matches = (a: string, b: string) => a === b || POINTS.every(i => {
+const matches = (a: string, b: string) => POINTS.every(i => {
   const mine = a[Math.floor(i * a.length / 6)], theirs = b[Math.floor(i * b.length / 6)];
-  return mine === theirs || metalFits(mine, theirs) || metalFits(theirs, mine);
+  return (mine === theirs && mine !== 'K') || metalFits(mine, theirs) || metalFits(theirs, mine)
+    || kerbFits(mine, theirs) || kerbFits(theirs, mine);
 });
 
 const fits = (a: string, b: string) => a.split('|').some(side => b.split('|').some(other => matches(side, other)));

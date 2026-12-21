@@ -10,6 +10,7 @@ export enum TileCategory {
   DRAGONS_STREETS = 'Streets',
   DRAGONS_WATER = 'Water Run-off',
   DRAGONS_45 = '45° Tiles',
+  LUMOS_BASIC = 'Basic Tiles',
 }
 
 /** Top-level tile set (maker / range). Each category belongs to one set (see CATEGORY_SET). */
@@ -17,6 +18,7 @@ export enum TileSet {
   FABRICATORS = 'Fabricators',
   CIVITAS = 'Civitas',
   DRAGONS_REST = "The Dragon's Rest",
+  LUMOS = 'Lumos',
 }
 
 /** Editor mode: which tile system the map is built with (grid size, tile size, tiles shown). */
@@ -25,6 +27,7 @@ export enum MapMode {
   FABRICATORS = 'Fabricators',
   CIVITAS = 'Civitas',
   DRAGONS_REST = "The Dragon's Rest",
+  LUMOS = 'Lumos',
   CUSTOM = 'Custom',
 }
 

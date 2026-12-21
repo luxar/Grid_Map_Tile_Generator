@@ -2,6 +2,7 @@ import React from 'react';
 import { TILE_MAP } from '../constants';
 import { GridState, MapMode } from '../types';
 import { MAP_MODES, MODE_CONFIG } from '../utils/mapModes';
+import { showInches } from '../utils/mapSizes';
 import { useDialog } from '../utils/useDialog';
 import { MapPreview } from './MapPreview';
 import { TileIcon } from './TileIcon';
@@ -25,6 +26,7 @@ const PREVIEW_TILES: Record<MapMode, string[]> = {
   [MapMode.FABRICATORS]: ['road_t', 'channel_x', 'lava_channel_x'],
   [MapMode.CIVITAS]: ['civitas_tile_t', 'civitas_tile_x', 'civitas_sunken_plaza'],
   [MapMode.DRAGONS_REST]: ['dragons_corner', 'dragons_straight', 'dragons_water_bridge'],
+  [MapMode.LUMOS]: ['lumos_plate_1_aa', 'lumos_plate_5_cc', 'lumos_plate_6x4'],
 };
 
 const details = (mode: MapMode): string[] => {
@@ -37,7 +39,7 @@ const details = (mode: MapMode): string[] => {
   }
   return [
     `${config.sets.join(', ')} tiles only.`,
-    `${config.tileSize}" tiles on a ${config.cols} × ${config.rows} grid (${config.cols * config.tileSize}" × ${config.rows * config.tileSize}").`,
+    `${config.tileSize}" tiles on a ${config.cols} × ${config.rows} grid (${showInches(config.cols * config.tileSize)}" × ${showInches(config.rows * config.tileSize)}").`,
   ];
 };
 

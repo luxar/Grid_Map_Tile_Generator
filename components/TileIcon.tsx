@@ -9,6 +9,7 @@ import { renderDragonsRestGraphic } from './DragonsRestArt';
 import { EmptyHalf } from './EmptyHalf';
 import { LiquidSurface, PeakWaves } from './LiquidSurface';
 import { IndustrialPlates, MetalFloor } from './MetalArt';
+import { renderLumosGraphic } from './LumosArt';
 import { renderMudEdgeGraphic } from './MudEdgeArt';
 import { MudStones } from './MudStones';
 import { renderTrenchGraphic } from './TrenchArt';
@@ -36,6 +37,7 @@ const renderWholeTile = (tile: TileDefinition, rotation: number): React.ReactNod
   if (tile.iconType.startsWith('copper_road_')) return renderCopperRoadGraphic(tile);
   if (tile.iconType.startsWith('dock_')) return renderDockGraphic(tile, rotation);
   if (tile.iconType.startsWith('dragons_')) return renderDragonsRestGraphic(tile, rotation);
+  if (tile.iconType.startsWith('lumos_')) return renderLumosGraphic(tile);
   const muddy = renderTrenchGraphic(tile) ?? renderMudEdgeGraphic(tile);
   if (muddy) return muddy;
   const { iconType, bgColor, fgColor } = tile;

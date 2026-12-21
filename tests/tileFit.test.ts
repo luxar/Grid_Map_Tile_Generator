@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILES } from '../constants';
 import { CellData } from '../types';
+import { LUMOS_PLATES } from '../utils/lumosPlates';
 import { checkFit, FIT_RULES, turnSides } from '../utils/tileFit';
 
 const c = (tileId: string, rotation = 0, height = 0): CellData => ({ tileId: tileId, rotation, height });
@@ -29,6 +30,33 @@ describe('checkFit: Civitas', () => {
 
   it('accepts two sides without a road', () => {
     expect(misfits([c('civitas_tile_i'), c('civitas_sunken_plaza')])).toEqual([]);
+  });
+});
+
+describe('checkFit: Lumos', () => {
+  const p = (name: string, rotation = 0) => c(`lumos_plate_${name}`, rotation);
+
+  it('knows every plate, by the name of its artwork', () => {
+    const plates = TILES.filter(t => t.id.startsWith('lumos_plate_'));
+    expect(plates.map(t => t.id).sort()).toEqual(Object.keys(LUMOS_PLATES).map(name => `lumos_plate_${name}`).sort());
+    for (const t of plates) expect(t.iconType).toBe(t.id.replace('plate_', ''));
+  });
+
+  it('needs roads of the same width, on the same side', () => {
+    expect(misfits([p('6_b'), p('6_b')])).toEqual([]);
+    expect(misfits([p('6_b'), p('6_c')])).toHaveLength(1);
+    expect(misfits([p('6_a'), p('6_a', 180)])).toHaveLength(1);
+    expect(misfits([p('6_b', 180), p('2_ba')])).toEqual([]); // pavement 4 squares, road 2
+    expect(misfits([p('6_b'), p('2_ba_rev')])).toEqual([]);
+    expect(misfits([p('6_c'), p('5_cc')])).toEqual([]);
+    expect(misfits([p('5_dd'), p('6')], [p('6'), p('6')])).toEqual([]);
+  });
+
+  it('needs a road in front of a kerb at the edge of a plate', () => {
+    expect(misfits([p('7')], [p('6x1')])).toEqual([]);
+    expect(misfits([p('6')], [p('6x1')])).toHaveLength(1);
+    expect(misfits([p('6x4'), p('6x4')])).toHaveLength(1);
+    expect(misfits([p('6x2'), p('7')])).toEqual([]);
   });
 });
 

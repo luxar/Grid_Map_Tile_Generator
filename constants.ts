@@ -130,6 +130,39 @@ export const TILES: TileDefinition[] = [
   { id: 'dragons_45_straight_d', label: '45° Straight D', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45d_straight' },
   { id: 'dragons_45_water_middle_a', label: '45° Water Middle A', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45a_water_middle' },
   { id: 'dragons_45_water_middle_c', label: '45° Water Middle C', category: TileCategory.DRAGONS_45, bgColor: '#e7dcd3', fgColor: '#566b75', iconType: 'dragons_45c_water_middle' },
+
+  // Lumos, Concretium Fields basic tiles. The names are those of the maker's files (B_plate_1_AA...); their
+  // shapes are in utils/lumosPlates.ts
+  { id: 'lumos_plate_1_aa', label: 'Plate 1 AA', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_1_aa' },
+  { id: 'lumos_plate_1_bb', label: 'Plate 1 BB', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_1_bb' },
+  { id: 'lumos_plate_1_cc', label: 'Plate 1 CC', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_1_cc' },
+  { id: 'lumos_plate_2_ba', label: 'Plate 2 BA', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_2_ba' },
+  { id: 'lumos_plate_2_ba_rev', label: 'Plate 2 BA Rev', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_2_ba_rev' },
+  { id: 'lumos_plate_3_ba', label: 'Plate 3 BA', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_3_ba' },
+  { id: 'lumos_plate_3_ba_rev', label: 'Plate 3 BA Rev', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_3_ba_rev' },
+  { id: 'lumos_plate_3_ca', label: 'Plate 3 CA', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_3_ca' },
+  { id: 'lumos_plate_3_ca_rev', label: 'Plate 3 CA Rev', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_3_ca_rev' },
+  { id: 'lumos_plate_4_da', label: 'Plate 4 DA', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_4_da' },
+  { id: 'lumos_plate_4_da_rev', label: 'Plate 4 DA Rev', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_4_da_rev' },
+  { id: 'lumos_plate_4_db', label: 'Plate 4 DB', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_4_db' },
+  { id: 'lumos_plate_4_db_rev', label: 'Plate 4 DB Rev', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_4_db_rev' },
+  { id: 'lumos_plate_4_dc', label: 'Plate 4 DC', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_4_dc' },
+  { id: 'lumos_plate_4_dc_rev', label: 'Plate 4 DC Rev', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_4_dc_rev' },
+  { id: 'lumos_plate_5_aa', label: 'Plate 5 AA', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_5_aa' },
+  { id: 'lumos_plate_5_bb', label: 'Plate 5 BB', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_5_bb' },
+  { id: 'lumos_plate_5_cc', label: 'Plate 5 CC', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_5_cc' },
+  { id: 'lumos_plate_5_dd', label: 'Plate 5 DD', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_5_dd' },
+  { id: 'lumos_plate_6', label: 'Plate 6', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6' },
+  { id: 'lumos_plate_6_a', label: 'Plate 6 A', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6_a' },
+  { id: 'lumos_plate_6_b', label: 'Plate 6 B', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6_b' },
+  { id: 'lumos_plate_6_c', label: 'Plate 6 C', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6_c' },
+  { id: 'lumos_plate_6_d', label: 'Plate 6 D', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6_d' },
+  { id: 'lumos_plate_6x1', label: 'Plate 6x1', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6x1' },
+  { id: 'lumos_plate_6x2', label: 'Plate 6x2', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6x2' },
+  { id: 'lumos_plate_6x4', label: 'Plate 6x4', category: TileCategory.LUMOS_BASIC, bgColor: '#e2d9cf', fgColor: '#978e84', iconType: 'lumos_6x4' },
+  { id: 'lumos_plate_7', label: 'Plate 7', category: TileCategory.LUMOS_BASIC, bgColor: '#978e84', fgColor: '#978e84', iconType: 'lumos_7' },
+  { id: 'lumos_plate_8', label: 'Plate 8', category: TileCategory.LUMOS_BASIC, bgColor: '#ddd1cd', fgColor: '#6f6760', iconType: 'lumos_8' },
+  { id: 'lumos_plate_9', label: 'Plate 9', category: TileCategory.LUMOS_BASIC, bgColor: '#ddd1cd', fgColor: '#6f6760', iconType: 'lumos_9' },
 ];
 
 /** Set each category belongs to. A new category must be added here (TypeScript enforces it). */
@@ -145,6 +178,7 @@ export const CATEGORY_SET: Record<TileCategory, TileSet> = {
   [TileCategory.DRAGONS_STREETS]: TileSet.DRAGONS_REST,
   [TileCategory.DRAGONS_WATER]: TileSet.DRAGONS_REST,
   [TileCategory.DRAGONS_45]: TileSet.DRAGONS_REST,
+  [TileCategory.LUMOS_BASIC]: TileSet.LUMOS,
 };
 
 export const TILE_MAP = TILES.reduce((acc, tile) => {
