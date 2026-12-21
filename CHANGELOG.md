@@ -10,6 +10,8 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-21
+
 ### Added
 - Fabricator's Lair **45° tiles** that fill half a cell, cut along the diagonal: Sidewalk, Road I (A and B),
   Road L, Road X and Channel I (A and B). The halves of Road T and Road End are the same shapes, so they are
@@ -250,7 +252,8 @@ First version with stable data formats: saved maps, collections, autosave and `#
 - Resize the map.
 - Automatic deployment to GitHub Pages.
 
-[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/luxar/Grid_Map_Tile_Generator/compare/v1.3.0...v1.3.1
