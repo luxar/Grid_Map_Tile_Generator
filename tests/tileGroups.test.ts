@@ -55,15 +55,15 @@ describe('groupTilesBySet', () => {
 });
 
 describe('Civitas tiles', () => {
-  it('reuse the road icons with a sidewalk base, dark band and white centre line', () => {
+  it('have their own paved road icons, with a dark band and yellow edge lines', () => {
     for (const id of CIVITAS_IDS) {
       const tile = TILE_MAP[id];
       expect(tile.category).toBe(TileCategory.CIVITAS_TILES);
       expect(tileSetOf(tile)).toBe(TileSet.CIVITAS);
-      expect(tile.iconType.startsWith('road_')).toBe(true);
-      expect(tile.bgColor).toBe(TILE_MAP.ground.bgColor);
+      expect(tile.iconType.startsWith('civitas_road_')).toBe(true);
+      expect(tile.bgColor).toBe(TILE_MAP.dragons_foundation.bgColor);
       expect(tile.fgColor).toBe(TILE_MAP.road_i.fgColor);
-      expect(tile.lineColor).toBe(TILE_MAP.road_i.lineColor);
+      expect(tile.lineColor).toBe('#e0a020');
     }
   });
 

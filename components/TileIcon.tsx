@@ -1,5 +1,6 @@
 import React from 'react';
 import { TileDefinition } from '../types';
+import { renderCivitasGraphic } from './CivitasArt';
 import { renderDragonsRestGraphic } from './DragonsRestArt';
 
 interface TileIconProps {
@@ -103,6 +104,7 @@ const crustPatches = (band: Band): string =>
     .join(' ');
 
 export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
+  if (tile.iconType.startsWith('civitas_')) return renderCivitasGraphic(tile);
   if (tile.iconType.startsWith('dragons_')) return renderDragonsRestGraphic(tile);
   const { bgColor, fgColor, lineColor = bgColor } = tile;
   const wide = tile.iconType.startsWith('wide_');
@@ -307,25 +309,6 @@ export const renderTileGraphic = (tile: TileDefinition): React.ReactNode => {
              <rect x="0" y="30" width="100" height="40" fill={fgColor} />
            </svg>
          );
-      // Civitas Sunken Plaza: an octagonal walled plaza below street level, seen from above. The
-      // ramp leaves through the bottom-right diagonal wall to the corner; stairs on the top and left walls.
-      case 'civitas_plaza':
-        return (
-          <svg viewBox="0 0 100 100">
-            {/* Sunken floor and ramp: the tile colour, a little darker */}
-            <path d="M36 18 H64 L82 36 V64 L64 82 H36 L18 64 V36 Z M68 78 L78 68 L100 90 V100 H90 Z" fill="black" fillOpacity="0.12" />
-            {/* Paving joints: four slabs */}
-            <path d="M50 18 V82 M18 50 H82" stroke={fgColor} strokeOpacity="0.35" strokeWidth="1" />
-            {/* Stairs against the top and left walls, outside */}
-            <rect x="42" y="5" width="16" height="11" fill={fgColor} fillOpacity="0.25" stroke={fgColor} strokeWidth="1" />
-            <path d="M42 8.5 H58 M42 12 H58" stroke={fgColor} strokeWidth="1" />
-            <rect x="5" y="42" width="11" height="16" fill={fgColor} fillOpacity="0.25" stroke={fgColor} strokeWidth="1" />
-            <path d="M8.5 42 V58 M12 42 V58" stroke={fgColor} strokeWidth="1" />
-            {/* Wall around the plaza, open at the ramp, and the ramp walls */}
-            <path d="M90 100 L68 78 L64 82 H36 L18 64 V36 L36 18 H64 L82 36 V64 L78 68 L100 90"
-              fill="none" stroke={fgColor} strokeWidth="4" strokeLinejoin="round" />
-          </svg>
-        );
       case 'factory':
         return (
           <svg viewBox="0 0 100 100" fill={fgColor}>

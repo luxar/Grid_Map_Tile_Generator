@@ -70,7 +70,7 @@ existing style:
   for bends (see `L_BAND`).
 - If a road-like piece needs the dashed centre line, use the `roadLine(d)` helper and make sure the
   `iconType` starts with `road_` or `ind_road_` (or extend `isRoad` deliberately). The dashes use the
-  tile's `lineColor`, or `bgColor` when it is not set (the Civitas Tiles set it to white).
+  tile's `lineColor`, or `bgColor` when it is not set.
 - Add a short comment above the case when the shape is not obvious, in the style of the file.
 
 The PNG/PDF export (`utils/exportMap.tsx`) renders the same `TileSvg`, so you do not need to draw

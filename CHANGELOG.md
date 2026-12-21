@@ -10,6 +10,13 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Changed
+- **Civitas** tiles (Tile I, T, X and Sunken Plaza) are redrawn on the light beige pavement of
+  The Dragon's Rest, with slab joints at 1/3 and 2/3 of the tile. The roads have a kerb and solid yellow
+  lines along their edges instead of a dashed centre line.
+- Civitas **Sunken Plaza** has a darker floor and a terrace with its own stairs on two sides, around the
+  exit ramp. Its top stairs split left and right, and its left stairs turn down.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added

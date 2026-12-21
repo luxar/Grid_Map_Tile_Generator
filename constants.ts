@@ -87,11 +87,11 @@ export const TILES: TileDefinition[] = [
   { id: 'industry_road_x', label: 'Ind. Road X', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'wide_ind_road_x' },
   { id: 'industry_road_end', label: 'Ind. Road End', category: TileCategory.INDUSTRY, bgColor: '#b45309', fgColor: '#334155', iconType: 'wide_ind_road_end' },
 
-  // Civitas: Tiles (road shapes on a sidewalk-coloured base)
-  { id: 'civitas_tile_i', label: 'Tile I', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_i' },
-  { id: 'civitas_tile_t', label: 'Tile T', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_t' },
-  { id: 'civitas_tile_x', label: 'Tile X', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', lineColor: '#f8fafc', iconType: 'road_x' },
-  { id: 'civitas_sunken_plaza', label: 'Sunken Plaza', category: TileCategory.CIVITAS_TILES, bgColor: '#FAD6A5', fgColor: '#334155', iconType: 'civitas_plaza' },
+  // Civitas: Tiles (a central road with solid edge lines, on the pavement colour of The Dragon's Rest)
+  { id: 'civitas_tile_i', label: 'Tile I', category: TileCategory.CIVITAS_TILES, bgColor: '#e7dcd3', fgColor: '#334155', lineColor: '#e0a020', iconType: 'civitas_road_i' },
+  { id: 'civitas_tile_t', label: 'Tile T', category: TileCategory.CIVITAS_TILES, bgColor: '#e7dcd3', fgColor: '#334155', lineColor: '#e0a020', iconType: 'civitas_road_t' },
+  { id: 'civitas_tile_x', label: 'Tile X', category: TileCategory.CIVITAS_TILES, bgColor: '#e7dcd3', fgColor: '#334155', lineColor: '#e0a020', iconType: 'civitas_road_x' },
+  { id: 'civitas_sunken_plaza', label: 'Sunken Plaza', category: TileCategory.CIVITAS_TILES, bgColor: '#e7dcd3', fgColor: '#334155', iconType: 'civitas_plaza' },
 
   // The Dragon's Rest (Terraforma Epicminium): roads 1/6 of the tile wide. One tile per shape: the
   // maker's numbered variants (Corner 01-06...) only differ in details

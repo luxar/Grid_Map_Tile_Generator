@@ -73,6 +73,8 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/Toolbar.tsx` | Tool buttons (`TOOLS`, `TOOL_KEYS` shortcuts) and the brush preview with rotation |
 | `components/TilePalette.tsx` | Mode dropdown and tile picker grouped by set and category (only the mode's sets) |
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
+| `components/CivitasArt.tsx` | Artwork of the Civitas tiles (`civitas_*` icon types) |
+| `components/PavementParts.tsx` | Kerb, pavers, joints and corner plates shared by the Civitas and Dragon's Rest artwork |
 | `components/DragonsRestArt.tsx` | Artwork of The Dragon's Rest tiles (`dragons_*` icon types; `dragons_45a_*` to `45d_*` are the square shapes cut along a diagonal, the empty half painted black) |
 | `components/ReportPanel.tsx` | Bill of materials, owned collection, missing counts |
 | `components/ResizeModal.tsx`, `HelpModal.tsx`, `ModeModal.tsx` | Modals (`ModeModal` confirms a mode switch) |
@@ -105,7 +107,7 @@ Everything sits at the repo root. There is no `src/` folder.
    a `category`, `bgColor`, `fgColor` and an `iconType`.
 2. If the tile needs new artwork, add a case for the new `iconType` in `components/TileIcon.tsx`. Draw it
    for rotation 0; rotation is applied by the grid. Reuse an existing `iconType` when the shape matches,
-   as the lava channels do with the channel icons and the Civitas Tiles with the road icons
+   as the lava channels do with the channel icons
    (`lineColor` sets the colour of the dashed centre line; it defaults to `bgColor`).
 3. Add a new `TileCategory` in `types.ts` only for a genuinely new family, and assign it to a
    `TileSet` in `CATEGORY_SET` (`constants.ts`). The palette, report and PDF group tiles by set

@@ -1,5 +1,6 @@
 import React from 'react';
 import { TileDefinition } from '../types';
+import { CornerPlates, Joints, Kerb, PAVER, Pavers, Point, range } from './PavementParts';
 
 /**
  * Artwork of The Dragon's Rest tiles (Terraforma Epicminium), on a 100×100 viewBox for rotation 0.
@@ -7,34 +8,15 @@ import { TileDefinition } from '../types';
  * tile's bgColor and the road its fgColor. The 45° tiles are the square ones cut along a diagonal.
  */
 const ROAD = 100 / 6;
-const PAVER = '#b59a8c';
-const KERB = '#1f2937';
 const ROAD_LINE = '#e0a020';
-const JOINT = '#a58c7f';
 const WATER = '#4f6650';
 const WAVE = '#9db38a';
 const PIPE = '#8d6f62';
 const PIPE_DARK = '#5b443b';
 const EMPTY = '#000000'; // same colour as the None tile
 
-const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
-
-type Point = [number, number];
-
-// Pavers along a vertical (v) or horizontal (h) kerb
-const Pavers: React.FC<{ v?: Point[]; h?: Point[] }> = ({ v = [], h = [] }) => (
-  <g fill={PAVER}>
-    {v.map(([x, y]) => <rect key={`v${x},${y}`} x={x} y={y + 1} width="11" height="9" rx="2" />)}
-    {h.map(([x, y]) => <rect key={`h${x},${y}`} x={x + 1} y={y} width="9" height="11" rx="2" />)}
-  </g>
-);
 const RoadLine: React.FC<{ d: string; dash?: string }> = ({ d, dash = '14 4' }) => (
   <path d={d} fill="none" stroke={ROAD_LINE} strokeWidth="1.6" strokeDasharray={dash} />
-);
-const Kerb: React.FC<{ d: string }> = ({ d }) => <path d={d} fill="none" stroke={KERB} strokeWidth="2.4" />;
-const Joints: React.FC<{ d: string }> = ({ d }) => <path d={d} fill="none" stroke={JOINT} strokeWidth="1.2" />;
-const CornerPlates: React.FC<{ d: string }> = ({ d }) => (
-  <path d={d} fill="#d08a2a" stroke="#7c4a12" strokeWidth="0.8" />
 );
 
 // Two water lanes between three pipes, from y = top to the bottom edge
