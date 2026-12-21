@@ -21,6 +21,10 @@ export const COMPOSITE_TILES: Record<string, Record<string, number>> = {
 /** True for tiles that the user prints and can own (shown in "My Collection"). */
 export const isCollectableTile = (id: string) => !IGNORED_TILES.has(id) && !COMPOSITE_TILES[id];
 
+/** Tiles listed in "My Collection". Retired tiles stay only while the user owns some. */
+export const collectionTiles = (tiles: TileDefinition[], inventory: Record<string, number>): TileDefinition[] =>
+  tiles.filter(tile => isCollectableTile(tile.id) && (tile.hidden !== 'retired' || inventory[tile.id] > 0));
+
 /** Number of each physical piece needed to build the grid. */
 export const countRequiredTiles = (grid: GridState): Map<string, number> => {
   const counts = new Map<string, number>();

@@ -1,15 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { GridState, MapMode } from '../types';
+import { GridState, MapMode, TileDefinition } from '../types';
 import { TILES } from '../constants';
 import {
   countMissingTiles,
   countRequiredTiles,
   getUsedTiles,
-  isCollectableTile,
+  collectionTiles,
   sumCounts,
 } from '../utils/billOfMaterials';
 import { groupTilesBySet } from '../utils/tileGroups';
 import { tilesForMode } from '../utils/mapModes';
+import { TileIcon } from './TileIcon';
 
 interface ReportPanelProps {
   grid: GridState;
@@ -29,6 +30,14 @@ interface ReportPanelProps {
   /** Set when the panel is a column (desktop): shows a button that collapses it. */
   onCollapse?: () => void;
 }
+
+// Memoised: the panel renders again on every stroke, but the artwork of a tile does not change
+const TileThumbnail = React.memo<{ tile: TileDefinition; size: string }>(({ tile, size }) => (
+  <div className={`${size} rounded-sm overflow-hidden border border-white/10 shadow-xs shrink-0`} aria-hidden="true">
+    <TileIcon tile={tile} />
+  </div>
+));
+TileThumbnail.displayName = 'TileThumbnail';
 
 export const ReportPanel: React.FC<ReportPanelProps> = ({
   grid,
@@ -54,22 +63,22 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
   const totalMissingTiles = useMemo(() => countMissingTiles(counts, inventory), [counts, inventory]);
 
   // Collection: the mode's tiles grouped by set and category, excluding ignored and composite tiles
-  const collectionTiles = useMemo(
-    () => tilesForMode(TILES.filter(tile => isCollectableTile(tile.id)), mode),
-    [mode]
+  const ownableTiles = useMemo(
+    () => tilesForMode(collectionTiles(TILES, inventory), mode),
+    [mode, inventory]
   );
-  const allTilesGrouped = useMemo(() => groupTilesBySet(collectionTiles), [collectionTiles]);
+  const allTilesGrouped = useMemo(() => groupTilesBySet(ownableTiles), [ownableTiles]);
 
   const totalCollectionTiles = useMemo(() => {
     let total = 0;
-    collectionTiles.forEach(tile => {
+    ownableTiles.forEach(tile => {
       const count = inventory[tile.id] || 0;
       if (typeof count === 'number' && !isNaN(count) && count > 0) {
         total += count;
       }
     });
     return total;
-  }, [collectionTiles, inventory]);
+  }, [ownableTiles, inventory]);
 
   return (
     <div className="flex flex-col h-full bg-slate-900 border-l border-slate-800">
@@ -191,10 +200,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                       }`}
                                     >
                                         <div className="flex items-center gap-3">
-                                            <div 
-                                                className="w-8 h-8 rounded-sm border border-white/10 shadow-xs shrink-0"
-                                                style={{ backgroundColor: tile.bgColor }}
-                                            ></div>
+                                            <TileThumbnail tile={tile} size="w-10 h-10" />
                                             <span className="text-sm font-medium text-slate-200">{tile.label}</span>
                                         </div>
                                         <div className="text-right">
@@ -268,10 +274,7 @@ export const ReportPanel: React.FC<ReportPanelProps> = ({
                                     {tilesInCategory.map(tile => (
                                         <div key={tile.id} className="flex items-center justify-between p-2 hover:bg-slate-800/50 rounded-lg transition-colors group">
                                             <div className="flex items-center gap-3 overflow-hidden">
-                                                <div 
-                                                    className="w-6 h-6 rounded-sm border border-white/10 shadow-xs shrink-0"
-                                                    style={{ backgroundColor: tile.bgColor }}
-                                                ></div>
+                                                <TileThumbnail tile={tile} size="w-8 h-8" />
                                                 <span className="text-sm text-slate-300 truncate group-hover:text-white transition-colors">
                                                     {tile.label}
                                                 </span>

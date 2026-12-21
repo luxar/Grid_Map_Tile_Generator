@@ -21,6 +21,10 @@ export const tileSetOf = (tile: TileDefinition): TileSet => CATEGORY_SET[tile.ca
 export const categoriesOfSet = (set: TileSet): TileCategory[] =>
   CATEGORY_ORDER.filter(cat => CATEGORY_SET[cat] === set);
 
+/** Tiles of a category that the palette offers. */
+export const paletteTiles = (tiles: TileDefinition[], category: TileCategory): TileDefinition[] =>
+  tiles.filter(tile => tile.category === category && !tile.hidden);
+
 /** Category shown with its set, e.g. "Civitas · Tiles". */
 export const categoryLabel = (tile: TileDefinition): string => `${tileSetOf(tile)} · ${tile.category}`;
 

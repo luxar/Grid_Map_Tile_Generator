@@ -1,5 +1,7 @@
 import React from 'react';
-import { TileDefinition } from '../types';
+import { DiagonalCut, TileDefinition } from '../types';
+import { EmptyHalf } from './EmptyHalf';
+import { SmallWaves } from './LiquidSurface';
 import { CornerPlates, Joints, Kerb, PAVER, Pavers, Point, range } from './PavementParts';
 
 /**
@@ -13,18 +15,15 @@ const WATER = '#4f6650';
 const WAVE = '#9db38a';
 const PIPE = '#8d6f62';
 const PIPE_DARK = '#5b443b';
-const EMPTY = '#000000'; // same colour as the None tile
 
 const RoadLine: React.FC<{ d: string; dash?: string }> = ({ d, dash = '14 4' }) => (
   <path d={d} fill="none" stroke={ROAD_LINE} strokeWidth="1.6" strokeDasharray={dash} />
 );
 
 // Two water lanes between three pipes, from y = top to the bottom edge
-const Channel: React.FC<{ top: number }> = ({ top }) => {
+const Channel: React.FC<{ top: number; rotation: number }> = ({ top, rotation }) => {
   const height = 100 - top;
-  const waves = range(top ? 6 : 8)
-    .map(i => `M29.2 ${94 - i * 12.5} q2.5 -4 5 0 t5 0 t5 0 M56 ${88 - i * 12.5} q2.5 -4 5 0 t5 0 t5 0`)
-    .join(' ');
+  const y0 = top ? top + 8 : 0; // below the end pipe
   const rings = range(Math.ceil(height / 12.5))
     .map(i => 93.75 - i * 12.5)
     .map(y => `M19 ${y} h8 M46.5 ${y} h7 M73 ${y} h8`)
@@ -32,14 +31,14 @@ const Channel: React.FC<{ top: number }> = ({ top }) => {
   return (
     <>
       <rect x="19" y={top} width="62" height={height} fill={WATER} />
-      <path d={waves} fill="none" stroke={WAVE} strokeWidth="1.4" />
+      <SmallWaves color={WAVE} lanes={[[27, y0, 46.5, 100], [53.5, y0, 73, 100]]} rotation={rotation} />
       <path d={`M19 ${top} h8 V100 h-8 Z M46.5 ${top} h7 V100 h-7 Z M73 ${top} h8 V100 h-8 Z`} fill={PIPE} />
       <path d={rings} stroke={PIPE_DARK} strokeWidth="1.4" />
     </>
   );
 };
 
-const squareArt = (shape: string, road: string, pavement: string): React.ReactNode => {
+const squareArt = (shape: string, road: string, pavement: string, rotation: number): React.ReactNode => {
   switch (shape) {
     case 'corner':
       return (
@@ -91,7 +90,7 @@ const squareArt = (shape: string, road: string, pavement: string): React.ReactNo
       return (
         <>
           <rect width="100" height="100" fill={road} />
-          <Channel top={19} />
+          <Channel top={19} rotation={rotation} />
           <rect x="19" y="19" width="62" height="8" fill={PIPE} />
           <path d="M31 19 v8 M43.5 19 v8 M56 19 v8 M68.5 19 v8" stroke={PIPE_DARK} strokeWidth="1.4" />
           <RoadLine d="M13.2 100 V13.2 H86.8 V100" />
@@ -103,7 +102,7 @@ const squareArt = (shape: string, road: string, pavement: string): React.ReactNo
       return (
         <>
           <rect width="100" height="100" fill={road} />
-          <Channel top={0} />
+          <Channel top={0} rotation={rotation} />
           <RoadLine d="M13.2 0 V100 M86.8 0 V100" />
           <Kerb d="M17.87 0 V100 M82.13 0 V100" />
           {shape === 'water_bridge' && (
@@ -122,24 +121,15 @@ const squareArt = (shape: string, road: string, pavement: string): React.ReactNo
   }
 };
 
-// The half of the cell each 45° cut leaves empty. A and B are the halves of one diagonal, C and D of
-// the other (the maker's letters).
-const EMPTY_HALF: Record<string, string> = {
-  a: '0,0 0,100 100,100',
-  b: '0,0 100,0 100,100',
-  c: '100,0 100,100 0,100',
-  d: '0,0 100,0 0,100',
-};
-
 /** Draws `dragons_<shape>` and, cut along a diagonal, `dragons_45<a|b|c|d>_<shape>` icons. */
-export const renderDragonsRestGraphic = ({ iconType, fgColor, bgColor }: TileDefinition): React.ReactNode => {
+export const renderDragonsRestGraphic = ({ iconType, fgColor, bgColor }: TileDefinition, rotation: number): React.ReactNode => {
   const match = /^dragons_(?:45([abcd])_)?(\w+)$/.exec(iconType);
   if (!match) return null;
   const [, cut, shape] = match;
   return (
     <svg viewBox="0 0 100 100">
-      {squareArt(shape, fgColor, bgColor)}
-      {cut && <polygon points={EMPTY_HALF[cut]} fill={EMPTY} />}
+      {squareArt(shape, fgColor, bgColor, rotation)}
+      {cut && <EmptyHalf cut={cut as DiagonalCut} />}
     </svg>
   );
 };

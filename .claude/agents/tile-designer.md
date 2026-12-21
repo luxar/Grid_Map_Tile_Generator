@@ -68,9 +68,8 @@ existing style:
 - Edges that connect to a neighbour must meet the cell border exactly at the shared coordinates, so
   four L pieces make a clean ring and straight pieces join without gaps. Use arcs of constant width
   for bends (see `L_BAND`).
-- If a road-like piece needs the dashed centre line, use the `roadLine(d)` helper and make sure the
-  `iconType` starts with `road_` or `ind_road_` (or extend `isRoad` deliberately). The dashes use the
-  tile's `lineColor`, or `bgColor` when it is not set.
+- Roads and industry roads share the shapes in `ROADS` (`components/CopperRoadArt.tsx`). The dashes of the
+  centre line use the tile's `lineColor`.
 - Add a short comment above the case when the shape is not obvious, in the style of the file.
 
 The PNG/PDF export (`utils/exportMap.tsx`) renders the same `TileSvg`, so you do not need to draw

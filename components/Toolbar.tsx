@@ -105,7 +105,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ tool, onSelectTool, brush, onR
         aria-label={`Brush: ${brushTile.label}, ${brush.rotation}°, level ${brush.height || 0}`}
       >
         <div className="w-full h-full transition-transform duration-150" style={{ transform: `rotate(${brush.rotation}deg)` }}>
-          <TileIcon tile={brushTile} className="w-full h-full" />
+          <TileIcon tile={brushTile} rotation={brush.rotation} className="w-full h-full" />
         </div>
       </div>
       <button

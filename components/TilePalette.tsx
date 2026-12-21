@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { TILES } from '../constants';
 import { MapMode, TileCategory, TileSet } from '../types';
 import { MAP_MODES, MODE_CONFIG } from '../utils/mapModes';
-import { categoriesOfSet } from '../utils/tileGroups';
+import { categoriesOfSet, paletteTiles } from '../utils/tileGroups';
 import { TileIcon } from './TileIcon';
 
 interface TilePaletteProps {
@@ -32,7 +32,7 @@ export const TilePalette: React.FC<TilePaletteProps> = ({ selectedTileId, onSele
     setCategoryBySet(prev => ({ ...prev, [activeSet]: cat }));
 
   const filteredTiles = useMemo(() => {
-    return TILES.filter(t => t.category === activeCategory);
+    return paletteTiles(TILES, activeCategory);
   }, [activeCategory]);
 
   return (

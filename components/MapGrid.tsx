@@ -48,7 +48,7 @@ const Cell = memo(({ cell, faded, row, col }: { cell: CellData; faded: boolean; 
       title={`Row ${row + 1}, Col ${col + 1} · ${tile.label} · ${cell.rotation}° · Level ${cell.height || 0}`}
     >
       <div className="w-full h-full" style={{ transform: `rotate(${cell.rotation}deg)` }}>
-        <TileIcon tile={tile} className="w-full h-full" />
+        <TileIcon tile={tile} rotation={cell.rotation} className="w-full h-full" />
       </div>
     </div>
   );
@@ -511,7 +511,7 @@ export const MapGrid: React.FC<MapGridProps> = props => {
       overlay = (
         <div className="absolute pointer-events-none ring-2 ring-inset ring-white/80 z-10" style={style}>
           <div className="w-full h-full opacity-70" style={{ transform: `rotate(${brush.rotation}deg)` }}>
-            <TileIcon tile={brushTile} className="w-full h-full" />
+            <TileIcon tile={brushTile} rotation={brush.rotation} className="w-full h-full" />
           </div>
         </div>
       );

@@ -10,6 +10,48 @@ Versions before 1.0.0 were tagged after the fact, by grouping the existing commi
 
 ## [Unreleased]
 
+### Added
+- Fabricator's Lair **45° tiles** that fill half a cell, cut along the diagonal: Sidewalk, Road I (A and B),
+  Road L, Road X and Channel I (A and B). The halves of Road T and Road End are the same shapes, so they are
+  not repeated.
+- **Lava Docks** (L Ext, L Int, I, U and Lava Dock to Channel): the docks with lava instead of water.
+- **Concrete** tile in Industry: the unpolished concrete of the docks.
+
+### Changed
+- **Bill of Materials** and **My Collection** show a small picture of each tile instead of a colour.
+- Fabricator's Lair **Road I**, **L**, **T**, **X** and **End** have a wider road and a narrower copper edging
+  made of crossed squares, with a metal drain along it. Road End has a square end.
+- **Bridge Start** and **Uphill** follow the same style, with copper handrails and a road that gets lighter as
+  it climbs. Uphill has its handrails on the outside.
+- **Industrial roads** (Ind. Road I, L, T, X and End) have the same copper edging, with a thin riveted copper strip
+  instead of the drain and a yellow centre line. Rows of rivets cross the road, and Ind. Road End has a
+  square end.
+- **Channels** and **Lava Channels** have the narrow copper edging of the roads and concrete banks with
+  reinforcing ribs, with the water or lava down the centre. The End pieces have a square end, and the
+  footbridges are two rows of copper plates with handrails.
+- The palette has a **Water** section with Sea, the channels and the docks, and a **Lava** section with the lava
+  channels and the lava docks. They replace Channel, Lava Channel and Dock.
+- **Docks** are unpolished concrete over three quarters of the tile, with a darker quay along the
+  water, and their water is a darker blue with white peaked waves. In saved maps some of them may need turning.
+- **Dock 2 Channel** is now called **Dock to Channel**: a dock with a channel that opens into it, where the light
+  blue of the channel turns into the dark blue of the dock.
+- **Sea** has the same dark blue and the same peaked waves as the docks.
+- Waves and lava always look upright, however the tile is turned: Sea, Channels, Lava Channels, Docks and the
+  water tiles of The Dragon's Rest.
+- **Sidewalk** shows the joints between its slabs.
+- **Trenches** are walkways of crossed metal plates, like the footbridges, with a metal handrail along the mud.
+  Trench End has a square end. The metal floor of the wide trenches and of the Mud tiles has the finer grid of Metal.
+- **Mud**, High Mud, the mud hills and the mud of the trenches have loose stones.
+- **Mud Half**, **Quarter** and **3 Quarter** end in a wavy edge with splashes of mud on the metal, instead of a
+  straight cut. So does the hill of **Trench to Mud Hill** where it meets the metal.
+- **Metal** has a finer grid, and **Industrial** has large riveted copper plates with a fan behind a round grille.
+- **Tile Riser** is no longer in the palette, because it is only used under High Mud. It is still counted and
+  listed in My Collection.
+
+### Removed
+- **Dirt** and **Industry** (the factory) are no longer in the palette. Saved maps that use them still show and
+  count them.
+
 ## [1.4.1] - 2026-12-21
 
 ### Changed

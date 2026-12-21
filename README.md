@@ -13,11 +13,11 @@ This tool solves a common problem for terrain builders: calculating exactly how 
 
 -   **Visual Grid Designer**: A default 15x12 grid (customizable) to layout your battlefield.
 -   **Comprehensive Tile Library**: Includes tiles from the major sets:
-    -   **Base Terrain**: Ground, Sea, Metal grids.
+    -   **Base Terrain**: Ground, Metal grids.
     -   **Transport**: Roads, Bridges, Uphills.
-    -   **Waterways**: Channels, Footbridges.
-    -   **Logistics**: Docks (Int/Ext, U-shape, etc.).
-    -   **Grimdark Industrial**: Factories, Industrial Roads, and specialized connectors.
+    -   **Water**: Sea, Channels, Footbridges, Docks (Int/Ext, U-shape, etc.).
+    -   **Lava**: Lava Channels and Lava Docks.
+    -   **Grimdark Industrial**: Industrial Roads and Concrete.
 -   **Smart Inventory**:
     -   **Bill of Materials**: Automatically calculates required tiles based on your design.
     -   **Collection Tracking**: Input your existing printed stock to see exactly what is missing (highlighted in red).

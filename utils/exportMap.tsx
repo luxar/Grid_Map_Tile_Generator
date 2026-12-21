@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { GridState } from '../types';
+import { CellData, GridState } from '../types';
 import { TILE_MAP } from '../constants';
 import { TileSvg } from '../components/TileIcon';
 import { countRequiredTiles, getUsedTiles, sumCounts } from './billOfMaterials';
@@ -15,9 +15,9 @@ export interface MapExportInfo {
 
 const MAX_CANVAS_SIDE = 8000; // px, well under browser canvas limits
 
-const loadTileImage = (tileId: string): Promise<HTMLImageElement> => {
+const loadTileImage = ({ tileId, rotation }: CellData): Promise<HTMLImageElement> => {
   const tile = TILE_MAP[tileId] || TILE_MAP['none'];
-  const markup = renderToStaticMarkup(<TileSvg tile={tile} />);
+  const markup = renderToStaticMarkup(<TileSvg tile={tile} rotation={rotation} />);
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
   return img.decode().then(() => img);
@@ -29,8 +29,10 @@ export const renderMapToCanvas = async (grid: GridState, maxCellPx = 128): Promi
   const cols = grid[0]?.length || 0;
   const cell = Math.max(16, Math.min(maxCellPx, Math.floor(MAX_CANVAS_SIDE / Math.max(rows, cols, 1))));
 
-  const ids = Array.from(new Set(grid.flat().map(c => c.tileId)));
-  const images = new Map(await Promise.all(ids.map(async id => [id, await loadTileImage(id)] as const)));
+  // One image per tile and rotation: water and lava look upright whatever the rotation
+  const imageKey = (c: CellData) => `${c.tileId}|${c.rotation}`;
+  const kinds = Array.from(new Map(grid.flat().map(c => [imageKey(c), c])));
+  const images = new Map(await Promise.all(kinds.map(async ([key, c]) => [key, await loadTileImage(c)] as const)));
 
   const canvas = document.createElement('canvas');
   canvas.width = cols * cell;
@@ -40,7 +42,7 @@ export const renderMapToCanvas = async (grid: GridState, maxCellPx = 128): Promi
 
   grid.forEach((row, r) =>
     row.forEach((c, col) => {
-      const img = images.get(c.tileId);
+      const img = images.get(imageKey(c));
       if (!img) return;
       const half = cell / 2;
       ctx.save();

@@ -1,9 +1,8 @@
 export enum TileCategory {
   TERRAIN = 'Terrain',
   ROAD = 'Road',
-  CHANNEL = 'Channel',
-  LAVA_CHANNEL = 'Lava Channel',
-  DOCK = 'Dock',
+  WATER = 'Water',
+  LAVA = 'Lava',
   INDUSTRY = 'Industry',
   TRENCH = 'Trench',
   MUD = 'Mud',
@@ -29,6 +28,12 @@ export enum MapMode {
   CUSTOM = 'Custom',
 }
 
+/**
+ * Half of a 45° tile that is kept, by the corner of its right angle: a = top right, b = bottom left,
+ * c = top left, d = bottom right.
+ */
+export type DiagonalCut = 'a' | 'b' | 'c' | 'd';
+
 export interface TileDefinition {
   id: string;
   label: string;
@@ -36,13 +41,20 @@ export interface TileDefinition {
   bgColor: string;
   fgColor: string;
   iconType: string; // Used to render specific SVG shapes
+  /**
+   * Left out of the palette; maps that use the tile still work. `palette`: still in My Collection.
+   * `retired`: in My Collection only while the user owns some.
+   */
+  hidden?: 'palette' | 'retired';
+  /** 45° tile: the artwork is cut along a diagonal and only this half is drawn. */
+  cut?: DiagonalCut;
   /** Colour of the dashed centre line of road icons. Defaults to bgColor. */
   lineColor?: string;
-  /** Colour of the wave lines drawn on channel water, like the Sea tile. No waves when unset. */
+  /** Colour of the wave lines drawn on channel and dock water. No waves when unset. */
   waveColor?: string;
-  /** Colour of the glowing cracks drawn on lava channels. No cracks when unset. */
+  /** Colour of the glowing cracks drawn on lava. No cracks when unset. */
   crackColor?: string;
-  /** Colour of the dark crust patches drawn on lava channels. No crust when unset. */
+  /** Colour of the dark crust patches drawn on lava. No crust when unset. */
   crustColor?: string;
 }
 

@@ -65,7 +65,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `favicon.svg` | Favicon (bundled by Vite) |
 | `public/og-image.png` | Link preview image (1200×630), copied to `dist/` unchanged |
 | `App.tsx` | App state: selected tile, brush rotation, elevation, active tool, inventory, shortcuts, import/export, modals |
-| `types.ts` | `TileSet` (Fabricators, Civitas, The Dragon's Rest), `MapMode` (the same three plus Custom), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes, `waveColor?` for channel waves, `crackColor?` and `crustColor?` for lava), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
+| `types.ts` | `TileSet` (Fabricators, Civitas, The Dragon's Rest), `MapMode` (the same three plus Custom), `TileCategory`, `TileDefinition` (`lineColor?` for road dashes, `waveColor?` for channel waves, `crackColor?` and `crustColor?` for lava, `cut?` for 45° tiles that draw one half of the artwork), `CellData` (`tileId`, `rotation`, `height?`), `GridState`, `EditorTool` |
 | `constants.ts` | `TILES` catalogue, `TILE_MAP` lookup, `CATEGORY_SET` (category → set), `DEFAULT_COLS` (15), `DEFAULT_ROWS` (12), `DEFAULT_TILE` |
 | `utils/tileGroups.ts` | Group tiles by set and category (palette tabs, report, collection, PDF) |
 | `utils/mapModes.ts` | `MODE_CONFIG` per mode: sets shown, `resetsMap` (Custom does not: it only shows every tile), clear tile, grid size and tile size on switch; `tilesForMode`, `isMapMode` |
@@ -73,6 +73,17 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/Toolbar.tsx` | Tool buttons (`TOOLS`, `TOOL_KEYS` shortcuts) and the brush preview with rotation |
 | `components/TilePalette.tsx` | Mode dropdown and tile picker grouped by set and category (only the mode's sets) |
 | `components/TileIcon.tsx` | SVG artwork for each `iconType` |
+| `components/CopperRoadArt.tsx` | Artwork of the Fabricators roads I, L, T, X and End, Bridge Start and Uphill (`copper_road_*` icon types), and of the industry roads (`copper_ind_road_*`) |
+| `components/CopperChannelArt.tsx` | Artwork of the Fabricators channels and lava channels (`copper_channel_*` icon types) |
+| `components/CopperParts.tsx` | Crossed copper squares and handrail shared by the roads, channels and trenches |
+| `components/DockArt.tsx` | Artwork of the Fabricators docks and lava docks (`dock_*` icon types) |
+| `components/MetalArt.tsx` | Artwork of the Fabricators Metal and Industrial floors (`MetalFloor` also draws the metal of the trenches) |
+| `components/TrenchArt.tsx` | Artwork of the Fabricators trenches (`trench_*`) |
+| `components/MudEdgeArt.tsx` | Artwork of `mud_half`, `mud_quarter` and `mud_3quarter`: wavy edge that meets the tile sides in the middle |
+| `components/MudStones.tsx`, `utils/mudStones.ts` | Stones over the mud of the mud tiles, hills and trenches |
+| `components/ConcreteSpeckles.tsx`, `utils/speckles.ts` | Dots of the unpolished concrete (docks and the Concrete tile) |
+| `components/EmptyHalf.tsx` | Covers the empty half of 45° tiles |
+| `components/LiquidSurface.tsx`, `utils/liquidPattern.ts` | Waves on water, cracks and crust on lava. They stay upright on turned tiles, so `TileIcon` and `TileSvg` need the cell's `rotation` |
 | `components/CivitasArt.tsx` | Artwork of the Civitas tiles (`civitas_*` icon types) |
 | `components/PavementParts.tsx` | Kerb, pavers, joints and corner plates shared by the Civitas and Dragon's Rest artwork |
 | `components/DragonsRestArt.tsx` | Artwork of The Dragon's Rest tiles (`dragons_*` icon types; `dragons_45a_*` to `45d_*` are the square shapes cut along a diagonal, the empty half painted black) |
@@ -80,6 +91,7 @@ Everything sits at the repo root. There is no `src/` folder.
 | `components/ResizeModal.tsx`, `HelpModal.tsx`, `ModeModal.tsx` | Modals (`ModeModal` confirms a mode switch) |
 | `components/VendorModal.tsx` | "Which vendor?" dialog shown on every page load (not for `#map=` links) |
 | `components/ChangelogModal.tsx` | In-app "What's new": loads `CHANGELOG.md?raw` on demand and renders it |
+| `utils/mixColor.ts` | `mix`: colour between two hex colours, for shading made of slices |
 | `utils/changelog.ts` | Parse `CHANGELOG.md` (versions, groups, items, inline bold/code/links) |
 | `components/OverflowMenu.tsx` | "⋯" menu for the header actions on phones and tablets |
 | `utils/billOfMaterials.ts` | Pieces needed per tile, composite and ignored tiles, missing counts |
@@ -114,7 +126,8 @@ Everything sits at the repo root. There is no `src/` folder.
    (Fabricators, Civitas, The Dragon's Rest) and then by category. A new maker or range gets a new `TileSet`.
    Category names are display text only; saved data stores tile ids, never categories.
 4. **Never rename or remove an existing tile `id`.** Saved grids and inventories reference ids, so a
-   renamed id breaks users' files. To retire a tile, keep its id and handle it gracefully.
+   renamed id breaks users' files. To retire a tile, keep its entry and set `hidden: 'retired'` (Dirt, Industry);
+   `hidden: 'palette'` hides a tile from the palette only (Tile Riser).
 5. Tile labels should follow the names used in the maker's sets (Fabricator's Lair, Civitas, The Dragon's Rest), so
    users can match them to their STL files.
 

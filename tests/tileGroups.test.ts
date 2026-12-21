@@ -17,9 +17,8 @@ describe('tile sets', () => {
     expect(categoriesOfSet(TileSet.FABRICATORS)).toEqual([
       TileCategory.TERRAIN,
       TileCategory.ROAD,
-      TileCategory.CHANNEL,
-      TileCategory.LAVA_CHANNEL,
-      TileCategory.DOCK,
+      TileCategory.WATER,
+      TileCategory.LAVA,
       TileCategory.INDUSTRY,
       TileCategory.TRENCH,
       TileCategory.MUD,

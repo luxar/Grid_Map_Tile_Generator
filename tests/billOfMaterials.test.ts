@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  collectionTiles,
   COMPOSITE_TILES,
   IGNORED_TILES,
   countMissingTiles,
@@ -7,8 +8,9 @@ import {
   isCollectableTile,
   sumCounts,
 } from '../utils/billOfMaterials';
-import { CellData, GridState } from '../types';
-import { TILE_MAP } from '../constants';
+import { CellData, GridState, TileCategory } from '../types';
+import { TILE_MAP, TILES } from '../constants';
+import { paletteTiles } from '../utils/tileGroups';
 
 const cell = (tileId: string, height = 0): CellData => ({ tileId, rotation: 0, height });
 
@@ -58,5 +60,29 @@ describe('isCollectableTile', () => {
     for (const id of ids) {
       expect(TILE_MAP[id], id).toBeDefined();
     }
+  });
+});
+
+describe('45° tiles', () => {
+  it('count as one piece of their own', () => {
+    const counts = countRequiredTiles([[cell('road_i_45_a'), cell('road_i_45_a'), cell('road_i'), cell('ground_45')]]);
+    expect(Object.fromEntries(counts)).toEqual({ road_i_45_a: 2, road_i: 1, ground_45: 1 });
+  });
+});
+
+describe('hidden tiles', () => {
+  const paletteIds = paletteTiles(TILES, TileCategory.TERRAIN).map(t => t.id);
+  const owned = (inventory: Record<string, number>) => collectionTiles(TILES, inventory).map(t => t.id);
+
+  it('keeps Tile Riser in the collection but not in the palette', () => {
+    expect(paletteIds).not.toContain('tile_riser');
+    expect(owned({})).toContain('tile_riser');
+  });
+
+  it('shows the retired Dirt only to users who own some, and still counts it on old maps', () => {
+    expect(paletteIds).not.toContain('dirt');
+    expect(owned({})).not.toContain('dirt');
+    expect(owned({ dirt: 2 })).toContain('dirt');
+    expect(countRequiredTiles([[cell('dirt')]]).get('dirt')).toBe(1);
   });
 });
